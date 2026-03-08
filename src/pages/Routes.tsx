@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { routeData, caregivers, getMatchesForNewRequest, type District, type ServiceCategory } from "@/data/mockData";
+import { useState, useMemo } from "react";
+import { routeData, caregivers, clients, getMatchesForNewRequest, type District, type ServiceCategory } from "@/data/mockData";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,9 +11,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Progress } from "@/components/ui/progress";
 import {
   MapPin, Clock, Navigation, Route, Plus, UserPlus, CheckCircle, Star,
-  AlertTriangle, TrendingUp, Gauge, Timer,
+  AlertTriangle, TrendingUp, Gauge, Timer, Info,
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { computeRouteMatchScore, optimizeRoute } from "@/lib/algorithms";
+import { MethodologyCard, MethodologyTooltip } from "@/components/MethodologyTooltip";
 
 export default function Routes() {
   const { t } = useLanguage();
@@ -22,9 +24,38 @@ export default function Routes() {
 
   const matches = getMatchesForNewRequest("Schwabing", "10:30", "Gesellschaft");
 
+  // Compute match scores using algorithm
+  const enrichedMatches = useMemo(() =>
+    matches.map(m => {
+      const cg = caregivers.find(c => c.id === m.caregiverId);
+      if (!cg) return { ...m, matchDetail: null };
+      const detail = computeRouteMatchScore(cg, "Gesellschaft", "Schwabing", "new");
+      return { ...m, matchDetail: detail };
+    }),
+    [matches]
+  );
+
+  // Route optimization results
+  const optimizationResults = useMemo(() =>
+    routeData.caregivers.map(cg => {
+      const result = optimizeRoute(cg.stops.map(s => ({
+        client: s.client, time: s.time, lat: s.lat, lng: s.lng, travelMin: s.travelMin,
+      })));
+      const beforeTravel = cg.stops.reduce((s, st) => s + st.travelMin, 0);
+      return {
+        name: cg.name, id: cg.id, color: cg.color,
+        stops: cg.stops, totalStops: cg.stops.length,
+        beforeTravel, afterTravel: result.totalTravelMin || beforeTravel,
+        efficiency: result.efficiencyScore,
+      };
+    }),
+    []
+  );
+
   const totalTravelMin = routeData.caregivers.reduce((s, cg) => s + cg.stops.reduce((ss, st) => ss + st.travelMin, 0), 0);
   const totalStops = routeData.caregivers.reduce((s, cg) => s + cg.stops.length, 0);
   const avgTravelPerRoute = Math.round(totalTravelMin / routeData.caregivers.length);
+  const avgEfficiency = Math.round(optimizationResults.reduce((s, r) => s + r.efficiency, 0) / optimizationResults.length);
 
   return (
     <div className="space-y-5">
@@ -33,10 +64,15 @@ export default function Routes() {
         <Card className="p-3 text-center"><p className="text-xs text-muted-foreground">{t("routes.visitsToday")}</p><p className="text-lg font-bold">{totalStops}</p></Card>
         <Card className="p-3 text-center"><p className="text-xs text-muted-foreground">{t("routes.activeRoutes")}</p><p className="text-lg font-bold">{routeData.caregivers.length}</p></Card>
         <Card className="p-3 text-center"><p className="text-xs text-muted-foreground">{t("routes.totalTravelTime")}</p><p className="text-lg font-bold">{totalTravelMin} {t("routes.min")}</p></Card>
-        <Card className="p-3 text-center"><p className="text-xs text-muted-foreground">{t("routes.routeEfficiency")}</p><p className="text-lg font-bold text-success">87%</p></Card>
+        <Card className="p-3 text-center"><p className="text-xs text-muted-foreground">{t("routes.routeEfficiency")} <MethodologyTooltip text={t("explain.routeEfficiency")} /></p><p className="text-lg font-bold text-success">{avgEfficiency}%</p></Card>
         <Card className="p-3 text-center"><p className="text-xs text-muted-foreground">{t("routes.punctualityProb")}</p><p className="text-lg font-bold text-primary">91%</p></Card>
         <Card className="p-3 text-center"><p className="text-xs text-muted-foreground">{t("routes.conflicts")}</p><p className="text-lg font-bold text-warning">1</p></Card>
       </div>
+
+      <MethodologyCard
+        title={t("explain.routeMethodTitle")}
+        text={t("explain.routeMethod")}
+      />
 
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">{t("routes.optimizedRoutes")} · 8. März 2026</p>
@@ -86,9 +122,9 @@ export default function Routes() {
                 </div>
 
                 <div className="border-t pt-3">
-                  <p className="text-sm font-semibold mb-3">🏆 {t("routes.recommendedCaregivers")}</p>
+                  <p className="text-sm font-semibold mb-3">🏆 {t("routes.recommendedCaregivers")} <MethodologyTooltip text={t("explain.matchWeights")} /></p>
                   <div className="space-y-3">
-                    {matches.map((m) => (
+                    {enrichedMatches.map((m) => (
                       <Card key={m.caregiverId} className={`p-4 ${m.rank === 1 ? "border-primary/40 bg-primary/5" : ""}`}>
                         <div className="flex items-start justify-between">
                           <div className="flex items-center gap-3">
@@ -123,6 +159,14 @@ export default function Routes() {
                             <p className="font-semibold">{m.nearbyClients.length}</p>
                           </div>
                         </div>
+                        {/* Why matched tags */}
+                        {m.matchDetail && m.matchDetail.whyMatched.length > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-2">
+                            {m.matchDetail.whyMatched.map((w, i) => (
+                              <Badge key={i} variant="secondary" className="text-[9px]">✓ {w}</Badge>
+                            ))}
+                          </div>
+                        )}
                         <p className="text-xs text-muted-foreground mt-2 italic">💡 {m.reason}</p>
                         {m.rank === 1 && <Button size="sm" className="mt-2 w-full gradient-primary text-primary-foreground">{t("routes.assign")}</Button>}
                       </Card>
@@ -142,6 +186,7 @@ export default function Routes() {
         <TabsList>
           <TabsTrigger value="map">{t("routes.mapView")}</TabsTrigger>
           <TabsTrigger value="details">{t("routes.routeDetails")}</TabsTrigger>
+          <TabsTrigger value="optimization">{t("routes.optimizationResults")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="map" className="mt-4">
@@ -246,6 +291,39 @@ export default function Routes() {
               );
             })}
           </div>
+        </TabsContent>
+
+        <TabsContent value="optimization" className="mt-4 space-y-4">
+          {optimizationResults.map((r) => (
+            <Card key={r.id} className="p-4">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  <div className="h-3.5 w-3.5 rounded-full" style={{ backgroundColor: r.color }} />
+                  <p className="text-sm font-semibold">{r.name}</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <Badge variant="outline" className="text-xs">{r.totalStops} {t("routes.stops")}</Badge>
+                  <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20 text-xs">
+                    {t("routes.efficiency")}: {r.efficiency}%
+                  </Badge>
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-3 text-center text-xs">
+                <div className="bg-muted/50 rounded p-2">
+                  <p className="text-muted-foreground">{t("routes.beforeOptimization")}</p>
+                  <p className="font-bold">{r.beforeTravel} {t("routes.min")}</p>
+                </div>
+                <div className="bg-muted/50 rounded p-2">
+                  <p className="text-muted-foreground">{t("routes.afterOptimization")}</p>
+                  <p className="font-bold text-success">{r.afterTravel} {t("routes.min")}</p>
+                </div>
+                <div className="bg-muted/50 rounded p-2">
+                  <p className="text-muted-foreground">{t("routes.saved")}</p>
+                  <p className="font-bold text-primary">{Math.max(0, r.beforeTravel - r.afterTravel)} {t("routes.min")}</p>
+                </div>
+              </div>
+            </Card>
+          ))}
         </TabsContent>
       </Tabs>
     </div>

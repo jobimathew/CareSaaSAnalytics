@@ -1,18 +1,14 @@
-import { clients, analyticsData } from "@/data/mockData";
+import { useMemo } from "react";
+import { clients, visits, analyticsData } from "@/data/mockData";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  AlertTriangle, TrendingDown, UserX, Clock, Wallet, Frown,
-  Calendar, MapPinOff,
-} from "lucide-react";
-import {
-  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell,
-} from "recharts";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { AlertTriangle, TrendingDown, UserX, Clock, Phone } from "lucide-react";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from "recharts";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { computeChurnPrediction } from "@/lib/algorithms";
+import { MethodologyCard, MethodologyTooltip } from "@/components/MethodologyTooltip";
 
 const reasonColors = [
   "hsl(0, 72%, 51%)", "hsl(38, 92%, 50%)", "hsl(25, 85%, 55%)", "hsl(185, 65%, 36%)",
@@ -21,9 +17,24 @@ const reasonColors = [
 
 export default function Churn() {
   const { t } = useLanguage();
-  const atRiskClients = clients.filter((c) => c.churnRisk > 25 && c.status === "active");
-  const churnedClients = clients.filter((c) => c.status === "churned");
+
+  const predictions = useMemo(() =>
+    clients.filter(c => c.status === "active" || c.status === "inactive")
+      .map(c => computeChurnPrediction(c, visits))
+      .sort((a, b) => b.probability - a.probability),
+    []
+  );
+
+  const highRisk = predictions.filter(p => p.riskLevel === "High");
+  const mediumRisk = predictions.filter(p => p.riskLevel === "Medium");
+  const churnedClients = clients.filter(c => c.status === "churned");
   const churnRate = ((churnedClients.length / clients.length) * 100).toFixed(1);
+
+  const riskBadgeClass = (level: string) => {
+    if (level === "High") return "bg-destructive/10 text-destructive border-destructive/20";
+    if (level === "Medium") return "bg-warning/10 text-warning border-warning/20";
+    return "bg-success/10 text-success border-success/20";
+  };
 
   return (
     <div className="space-y-5">
@@ -33,18 +44,23 @@ export default function Churn() {
           <p className="text-xl font-bold text-destructive">{churnRate}%</p>
         </Card>
         <Card className="p-4">
-          <div className="flex items-center gap-2 mb-1"><AlertTriangle className="h-4 w-4 text-warning" /><span className="text-xs text-muted-foreground">{t("churn.riskClients")}</span></div>
-          <p className="text-xl font-bold text-warning">{atRiskClients.length}</p>
+          <div className="flex items-center gap-2 mb-1"><AlertTriangle className="h-4 w-4 text-destructive" /><span className="text-xs text-muted-foreground">{t("churn.highRisk")}</span></div>
+          <p className="text-xl font-bold text-destructive">{highRisk.length}</p>
         </Card>
         <Card className="p-4">
-          <div className="flex items-center gap-2 mb-1"><TrendingDown className="h-4 w-4 text-muted-foreground" /><span className="text-xs text-muted-foreground">{t("churn.churnedClients")}</span></div>
-          <p className="text-xl font-bold">{churnedClients.length}</p>
+          <div className="flex items-center gap-2 mb-1"><AlertTriangle className="h-4 w-4 text-warning" /><span className="text-xs text-muted-foreground">{t("churn.mediumRisk")}</span></div>
+          <p className="text-xl font-bold text-warning">{mediumRisk.length}</p>
         </Card>
         <Card className="p-4">
           <div className="flex items-center gap-2 mb-1"><Clock className="h-4 w-4 text-info" /><span className="text-xs text-muted-foreground">{t("churn.avgInactivityDays")}</span></div>
           <p className="text-xl font-bold">42</p>
         </Card>
       </div>
+
+      <MethodologyCard
+        title={t("explain.churnMethodTitle")}
+        text={t("explain.churnMethod")}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <Card>
@@ -117,45 +133,41 @@ export default function Churn() {
         </Card>
       </div>
 
+      {/* At-Risk Clients with ML-style prediction */}
       <Card>
-        <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-warning" /> {t("churn.atRiskTable")}</CardTitle></CardHeader>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-semibold flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 text-warning" /> {t("churn.atRiskTable")}
+            <MethodologyTooltip text={t("explain.churnShort")} />
+          </CardTitle>
+        </CardHeader>
         <CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>{t("churn.client")}</TableHead>
-                <TableHead>{t("churn.district")}</TableHead>
-                <TableHead>{t("churn.careLevel")}</TableHead>
-                <TableHead className="text-right">{t("churn.lastVisit")}</TableHead>
-                <TableHead className="text-right">{t("churn.freqMonth")}</TableHead>
-                <TableHead className="text-right">{t("churn.satisfaction")}</TableHead>
-                <TableHead className="text-right">{t("churn.risk")}</TableHead>
-                <TableHead>{t("churn.possibleReason")}</TableHead>
+                <TableHead className="text-right">{t("churn.probability")} <MethodologyTooltip text={t("explain.churnWeights")} /></TableHead>
+                <TableHead>{t("churn.riskLevelLabel")}</TableHead>
+                <TableHead>{t("churn.topDrivers")}</TableHead>
+                <TableHead>{t("churn.suggestedAction")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {atRiskClients.sort((a, b) => b.churnRisk - a.churnRisk).map((c) => {
-                let reason = t("churn.decliningFrequency");
-                if (c.approvedBudget > 0 && c.usedBudget / c.approvedBudget > 0.85) reason = t("churn.budgetExhausted");
-                if (c.satisfactionScore < 4.0) reason = t("churn.lowSatisfaction");
-                if (c.visitFrequency <= 2) reason = t("churn.lowUsage");
-                return (
-                  <TableRow key={c.id}>
-                    <TableCell className="font-medium">{c.name}</TableCell>
-                    <TableCell>{c.district}</TableCell>
-                    <TableCell>{c.careLevel}</TableCell>
-                    <TableCell className="text-right">{c.lastServiceDate}</TableCell>
-                    <TableCell className="text-right">{c.visitFrequency}</TableCell>
-                    <TableCell className="text-right">{c.satisfactionScore}</TableCell>
-                    <TableCell className="text-right">
-                      <Badge variant="outline" className={c.churnRisk > 60 ? "bg-destructive/10 text-destructive border-destructive/20" : "bg-warning/10 text-warning border-warning/20"}>
-                        {c.churnRisk}%
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">{reason}</TableCell>
-                  </TableRow>
-                );
-              })}
+              {predictions.filter(p => p.probability > 20).map((p) => (
+                <TableRow key={p.clientId}>
+                  <TableCell className="font-medium">{p.clientName}</TableCell>
+                  <TableCell className="text-right font-bold">{p.probability}%</TableCell>
+                  <TableCell>
+                    <Badge variant="outline" className={riskBadgeClass(p.riskLevel)}>{p.riskLevel}</Badge>
+                  </TableCell>
+                  <TableCell className="text-xs text-muted-foreground">{p.topDrivers.join(", ")}</TableCell>
+                  <TableCell>
+                    <Button variant="outline" size="sm" className="text-xs h-7">
+                      <Phone className="h-3 w-3 mr-1" />{p.suggestedAction}
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
             </TableBody>
           </Table>
         </CardContent>

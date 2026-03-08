@@ -1,20 +1,20 @@
-import { useState } from "react";
-import { clients, type Client } from "@/data/mockData";
+import { useState, useMemo } from "react";
+import { clients, visits, districts, serviceCategories, type Client } from "@/data/mockData";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Search, Plus, Phone, MapPin, Clock, User, Heart, Wallet, TrendingDown, BarChart3, AlertTriangle } from "lucide-react";
+import { Search, Plus, Phone, MapPin, Clock, User, Heart, Wallet, TrendingDown, BarChart3, AlertTriangle, Filter, X } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { computeChurnPrediction } from "@/lib/algorithms";
+import { MethodologyTooltip } from "@/components/MethodologyTooltip";
 
 function getRiskColor(risk: number) {
   if (risk > 60) return "text-destructive";
@@ -38,6 +38,16 @@ export default function Clients() {
   const [selected, setSelected] = useState<Client | null>(null);
   const [segment, setSegment] = useState("all");
   const [tab, setTab] = useState("overview");
+  const [quickFilter, setQuickFilter] = useState("allTime");
+  const [districtFilter, setDistrictFilter] = useState("all");
+  const [careLevelFilter, setCareLevelFilter] = useState("all");
+  const [statusFilterVal, setStatusFilterVal] = useState("all");
+
+  const hasFilters = quickFilter !== "allTime" || districtFilter !== "all" || careLevelFilter !== "all" || statusFilterVal !== "all" || segment !== "all";
+
+  const resetFilters = () => {
+    setQuickFilter("allTime"); setDistrictFilter("all"); setCareLevelFilter("all"); setStatusFilterVal("all"); setSegment("all");
+  };
 
   const statusBadge: Record<string, string> = {
     active: "bg-success/10 text-success border-success/20",
@@ -46,17 +56,71 @@ export default function Clients() {
     churned: "bg-destructive/10 text-destructive border-destructive/20",
   };
 
-  let filtered = clients.filter(
-    (c) => c.name.toLowerCase().includes(search.toLowerCase()) || c.address.toLowerCase().includes(search.toLowerCase())
-  );
-  if (segment !== "all") {
-    filtered = filtered.filter((c) => getSegmentKey(c) === segment);
-  }
+  const filtered = useMemo(() => {
+    let result = clients.filter(
+      (c) => c.name.toLowerCase().includes(search.toLowerCase()) || c.address.toLowerCase().includes(search.toLowerCase())
+    );
+    if (segment !== "all") result = result.filter((c) => getSegmentKey(c) === segment);
+    if (districtFilter !== "all") result = result.filter(c => c.district === districtFilter);
+    if (careLevelFilter !== "all") result = result.filter(c => c.careLevel === careLevelFilter);
+    if (statusFilterVal !== "all") result = result.filter(c => c.status === statusFilterVal);
+    return result;
+  }, [search, segment, districtFilter, careLevelFilter, statusFilterVal]);
 
   const segmentKeys = [...new Set(clients.map(getSegmentKey))];
+  const careLevels = [...new Set(clients.map(c => c.careLevel))];
+
+  const filterLabel = quickFilter === "allTime" ? t("clients.showingAllTime") : t("clients.showingFiltered");
 
   return (
     <div className="space-y-4">
+      {/* Filter Bar */}
+      <div className="flex flex-wrap items-center gap-2 p-3 rounded-lg bg-card border">
+        <Filter className="h-4 w-4 text-muted-foreground" />
+        <div className="flex gap-1">
+          {[
+            { value: "month", label: t("filter.thisMonth") },
+            { value: "30days", label: t("clients.last30Days") },
+            { value: "quarter", label: t("filter.thisQuarter") },
+            { value: "allTime", label: t("clients.allTime") },
+          ].map(q => (
+            <Button key={q.value} variant={quickFilter === q.value ? "default" : "outline"} size="sm"
+              className="h-7 text-xs" onClick={() => setQuickFilter(q.value)}>
+              {q.label}
+            </Button>
+          ))}
+        </div>
+        <Select value={districtFilter} onValueChange={setDistrictFilter}>
+          <SelectTrigger className="w-[120px] h-7 text-xs"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t("filter.allDistricts")}</SelectItem>
+            {districts.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={careLevelFilter} onValueChange={setCareLevelFilter}>
+          <SelectTrigger className="w-[130px] h-7 text-xs"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t("filter.allLevels")}</SelectItem>
+            {careLevels.map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={statusFilterVal} onValueChange={setStatusFilterVal}>
+          <SelectTrigger className="w-[110px] h-7 text-xs"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t("visits.allStatuses")}</SelectItem>
+            <SelectItem value="active">{t("status.active")}</SelectItem>
+            <SelectItem value="inactive">{t("status.inactive")}</SelectItem>
+            <SelectItem value="churned">{t("status.churned")}</SelectItem>
+          </SelectContent>
+        </Select>
+        {hasFilters && (
+          <Button variant="ghost" size="sm" onClick={resetFilters} className="h-7 text-xs text-muted-foreground">
+            <X className="h-3 w-3 mr-1" /> {t("filter.reset")}
+          </Button>
+        )}
+        <span className="text-[10px] text-muted-foreground ml-auto">{filterLabel}</span>
+      </div>
+
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
           <TabsTrigger value="overview">{t("clients.overview")}</TabsTrigger>
@@ -101,6 +165,8 @@ export default function Clients() {
             </Dialog>
           </div>
 
+          <p className="text-sm text-muted-foreground">{filtered.length} {t("clients.clientsShown")}</p>
+
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {filtered.map((client) => (
               <Card key={client.id} className="hover:shadow-md transition-shadow cursor-pointer animate-fade-in" onClick={() => setSelected(client)}>
@@ -110,9 +176,7 @@ export default function Clients() {
                       <CardTitle className="text-base">{client.name}</CardTitle>
                       <p className="text-[10px] text-muted-foreground">{client.careLevel} · {client.district}</p>
                     </div>
-                    <Badge variant="outline" className={statusBadge[client.status]}>
-                      {t(`status.${client.status}`)}
-                    </Badge>
+                    <Badge variant="outline" className={statusBadge[client.status]}>{t(`status.${client.status}`)}</Badge>
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-2 text-sm">
@@ -145,19 +209,19 @@ export default function Clients() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <Card className="p-4">
               <div className="flex items-center gap-2 mb-1"><Heart className="h-4 w-4 text-primary" /><span className="text-xs text-muted-foreground">{t("clients.avgSatisfaction")}</span></div>
-              <p className="text-xl font-bold">{(clients.reduce((s, c) => s + c.satisfactionScore, 0) / clients.length).toFixed(1)}</p>
+              <p className="text-xl font-bold">{(filtered.reduce((s, c) => s + c.satisfactionScore, 0) / (filtered.length || 1)).toFixed(1)}</p>
             </Card>
             <Card className="p-4">
               <div className="flex items-center gap-2 mb-1"><BarChart3 className="h-4 w-4 text-info" /><span className="text-xs text-muted-foreground">{t("clients.avgVisitsPerClient")}</span></div>
-              <p className="text-xl font-bold">{Math.round(clients.reduce((s, c) => s + c.totalVisits, 0) / clients.length)}</p>
+              <p className="text-xl font-bold">{Math.round(filtered.reduce((s, c) => s + c.totalVisits, 0) / (filtered.length || 1))}</p>
             </Card>
             <Card className="p-4">
               <div className="flex items-center gap-2 mb-1"><Wallet className="h-4 w-4 text-success" /><span className="text-xs text-muted-foreground">{t("clients.totalUsed")}</span></div>
-              <p className="text-xl font-bold">€{(clients.reduce((s, c) => s + c.usedBudget, 0) / 1000).toFixed(0)}k</p>
+              <p className="text-xl font-bold">€{(filtered.reduce((s, c) => s + c.usedBudget, 0) / 1000).toFixed(0)}k</p>
             </Card>
             <Card className="p-4">
               <div className="flex items-center gap-2 mb-1"><AlertTriangle className="h-4 w-4 text-warning" /><span className="text-xs text-muted-foreground">{t("clients.riskClients")}</span></div>
-              <p className="text-xl font-bold">{clients.filter((c) => c.churnRisk > 30 && c.status === "active").length}</p>
+              <p className="text-xl font-bold">{filtered.filter((c) => c.churnRisk > 30 && c.status === "active").length}</p>
             </Card>
           </div>
 
@@ -173,12 +237,12 @@ export default function Clients() {
                     <TableHead className="text-right">{t("clients.freqPerMonth")}</TableHead>
                     <TableHead className="text-right">{t("clients.satisfactionScore")}</TableHead>
                     <TableHead className="text-right">{t("clients.budgetUsed")}</TableHead>
-                    <TableHead className="text-right">{t("churn.risk")}</TableHead>
+                    <TableHead className="text-right">{t("churn.risk")} <MethodologyTooltip text={t("explain.churnShort")} /></TableHead>
                     <TableHead>{t("clients.segment")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {clients.map((c) => (
+                  {filtered.map((c) => (
                     <TableRow key={c.id} className="cursor-pointer hover:bg-muted/50" onClick={() => setSelected(c)}>
                       <TableCell className="font-medium">{c.name}</TableCell>
                       <TableCell>{c.district}</TableCell>
@@ -200,7 +264,7 @@ export default function Clients() {
         <TabsContent value="segments" className="mt-4 space-y-4">
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             {segmentKeys.map((s) => {
-              const count = clients.filter((c) => getSegmentKey(c) === s).length;
+              const count = filtered.filter((c) => getSegmentKey(c) === s).length;
               return (
                 <Card key={s} className="p-4 cursor-pointer hover:shadow-md transition-shadow" onClick={() => { setSegment(s); setTab("overview"); }}>
                   <p className="text-xs text-muted-foreground mb-1">{t(s)}</p>
