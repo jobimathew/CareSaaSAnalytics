@@ -9,6 +9,7 @@ import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart,
 import { useLanguage } from "@/contexts/LanguageContext";
 import { computeForecastConfidence, computeDemandForecast } from "@/lib/algorithms";
 import { MethodologyCard, MethodologyTooltip } from "@/components/MethodologyTooltip";
+import { GlobalDateFilter, useGlobalDateFilter, getContextLabel } from "@/components/GlobalDateFilter";
 
 function confidenceColor(c: number) {
   if (c >= 85) return "bg-success/10 text-success border-success/20";
@@ -18,8 +19,12 @@ function confidenceColor(c: number) {
 
 export default function Forecasting() {
   const { t } = useLanguage();
+  const [filterState, setFilterState] = useGlobalDateFilter("allTime");
 
-  // Compute confidence scores using algorithm
+  const forecastCtx = filterState.preset === "allTime"
+    ? t("gf.forecastFullHistory")
+    : `${t("gf.forecastBasedOn")} — ${getContextLabel(filterState, t)}`;
+
   const enrichedPredictions = useMemo(() =>
     seasonalPredictions.map(p => {
       const client = clients.find(c => c.id === p.clientId);
@@ -39,7 +44,6 @@ export default function Forecasting() {
   const windowPredictions = enrichedPredictions.filter((p) => p.predictedService === "Fensterreinigung");
   const reactivation = clients.filter((c) => c.status === "churned" && c.seasonalServices.length > 0);
 
-  // Demand forecast for next 3 months
   const demandForecasts = useMemo(() =>
     [3, 4, 5].map(m => computeDemandForecast(analyticsData.seasonalDemand, m)),
     []
@@ -61,6 +65,15 @@ export default function Forecasting() {
 
   return (
     <div className="space-y-5">
+      <GlobalDateFilter
+        state={filterState}
+        onChange={setFilterState}
+        presets={["last3m", "last6m", "last12m", "allTime"]}
+        contextLabel={forecastCtx}
+      />
+
+      <p className="text-xs text-muted-foreground italic">{t("gf.forecastHistoricalNote")}</p>
+
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <Card className="p-4">
           <div className="flex items-center gap-2 mb-1"><Phone className="h-4 w-4 text-primary" /><span className="text-xs text-muted-foreground">{t("forecast.contactMarApr")}</span></div>
@@ -85,7 +98,6 @@ export default function Forecasting() {
         text={t("explain.confidenceMethod")}
       />
 
-      {/* Demand Forecast Section */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
         <Card className="p-4 text-center">
           <p className="text-xs text-muted-foreground">{t("forecast.expectedDemand")}</p>

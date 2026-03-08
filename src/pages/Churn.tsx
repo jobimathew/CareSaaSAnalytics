@@ -9,6 +9,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, L
 import { useLanguage } from "@/contexts/LanguageContext";
 import { computeChurnPrediction } from "@/lib/algorithms";
 import { MethodologyCard, MethodologyTooltip } from "@/components/MethodologyTooltip";
+import { GlobalDateFilter, useGlobalDateFilter, getContextLabel } from "@/components/GlobalDateFilter";
 
 const reasonColors = [
   "hsl(0, 72%, 51%)", "hsl(38, 92%, 50%)", "hsl(25, 85%, 55%)", "hsl(185, 65%, 36%)",
@@ -17,6 +18,7 @@ const reasonColors = [
 
 export default function Churn() {
   const { t } = useLanguage();
+  const [filterState, setFilterState] = useGlobalDateFilter("allTime");
 
   const predictions = useMemo(() =>
     clients.filter(c => c.status === "active" || c.status === "inactive")
@@ -36,8 +38,19 @@ export default function Churn() {
     return "bg-success/10 text-success border-success/20";
   };
 
+  const ctxLabel = filterState.preset === "allTime" ? t("gf.showingLifetimeChurn") : `${t("gf.showingFilteredChurn")} — ${getContextLabel(filterState, t)}`;
+
   return (
     <div className="space-y-5">
+      <GlobalDateFilter
+        state={filterState}
+        onChange={setFilterState}
+        presets={["today", "week", "month", "last30", "quarter", "allTime"]}
+        contextLabel={ctxLabel}
+      />
+
+      <p className="text-xs text-muted-foreground italic">{t("gf.churnCalculatedNote")}</p>
+
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <Card className="p-4">
           <div className="flex items-center gap-2 mb-1"><UserX className="h-4 w-4 text-destructive" /><span className="text-xs text-muted-foreground">{t("churn.churnRate")}</span></div>
@@ -133,7 +146,6 @@ export default function Churn() {
         </Card>
       </div>
 
-      {/* At-Risk Clients with ML-style prediction */}
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-semibold flex items-center gap-2">
