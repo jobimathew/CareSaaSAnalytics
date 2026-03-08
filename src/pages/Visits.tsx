@@ -5,24 +5,23 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Clock, User, MapPin, Plus, Tag } from "lucide-react";
-
-const statusColors: Record<string, string> = {
-  completed: "bg-success/10 text-success border-success/20",
-  "in-progress": "bg-info/10 text-info border-info/20",
-  scheduled: "bg-muted text-muted-foreground border-border",
-  missed: "bg-destructive/10 text-destructive border-destructive/20",
-};
-const statusLabels: Record<string, string> = {
-  completed: "Erledigt", "in-progress": "Aktiv", scheduled: "Geplant", missed: "Verpasst",
-};
+import { useLanguage } from "@/contexts/LanguageContext";
 
 export default function Visits() {
+  const { t } = useLanguage();
   const [tab, setTab] = useState("today");
   const todayVisits = visits.filter((v) => v.date === "2026-03-08");
   const tomorrowVisits = visits.filter((v) => v.date === "2026-03-09");
 
   const completedToday = todayVisits.filter((v) => v.status === "completed").length;
   const missedToday = todayVisits.filter((v) => v.status === "missed").length;
+
+  const statusColors: Record<string, string> = {
+    completed: "bg-success/10 text-success border-success/20",
+    "in-progress": "bg-info/10 text-info border-info/20",
+    scheduled: "bg-muted text-muted-foreground border-border",
+    missed: "bg-destructive/10 text-destructive border-destructive/20",
+  };
 
   const renderVisit = (visit: Visit) => (
     <div key={visit.id} className="flex items-start gap-4 rounded-lg border p-4 hover:bg-muted/50 transition-colors animate-fade-in">
@@ -35,7 +34,9 @@ export default function Visits() {
           <p className="text-sm font-medium truncate">{visit.clientName}</p>
           <div className="flex items-center gap-1.5">
             <Badge variant="secondary" className="text-[10px]">{visit.serviceCategory}</Badge>
-            <Badge variant="outline" className={statusColors[visit.status]}>{statusLabels[visit.status]}</Badge>
+            <Badge variant="outline" className={statusColors[visit.status]}>
+              {t(`status.${visit.status === "in-progress" ? "inProgress" : visit.status}`)}
+            </Badge>
           </div>
         </div>
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
@@ -46,7 +47,7 @@ export default function Visits() {
         {visit.actualStart && (
           <div className="flex items-center gap-1 text-xs">
             <Clock className="h-3 w-3 text-muted-foreground" />
-            <span className="text-muted-foreground">Tatsächlich: {visit.actualStart}{visit.actualEnd ? ` – ${visit.actualEnd}` : " (läuft)"}</span>
+            <span className="text-muted-foreground">{t("visits.actual")}: {visit.actualStart}{visit.actualEnd ? ` – ${visit.actualEnd}` : ` (${t("visits.running")})`}</span>
           </div>
         )}
       </div>
@@ -55,32 +56,31 @@ export default function Visits() {
 
   return (
     <div className="space-y-4">
-      {/* Summary bar */}
       <div className="grid grid-cols-4 gap-3">
-        <Card className="p-3 text-center"><p className="text-xs text-muted-foreground">Heute</p><p className="text-lg font-bold">{todayVisits.length}</p></Card>
-        <Card className="p-3 text-center"><p className="text-xs text-muted-foreground">Erledigt</p><p className="text-lg font-bold text-success">{completedToday}</p></Card>
-        <Card className="p-3 text-center"><p className="text-xs text-muted-foreground">Verpasst</p><p className="text-lg font-bold text-destructive">{missedToday}</p></Card>
-        <Card className="p-3 text-center"><p className="text-xs text-muted-foreground">Morgen</p><p className="text-lg font-bold">{tomorrowVisits.length}</p></Card>
+        <Card className="p-3 text-center"><p className="text-xs text-muted-foreground">{t("visits.today")}</p><p className="text-lg font-bold">{todayVisits.length}</p></Card>
+        <Card className="p-3 text-center"><p className="text-xs text-muted-foreground">{t("visits.completed")}</p><p className="text-lg font-bold text-success">{completedToday}</p></Card>
+        <Card className="p-3 text-center"><p className="text-xs text-muted-foreground">{t("visits.missed")}</p><p className="text-lg font-bold text-destructive">{missedToday}</p></Card>
+        <Card className="p-3 text-center"><p className="text-xs text-muted-foreground">{t("visits.tomorrow")}</p><p className="text-lg font-bold">{tomorrowVisits.length}</p></Card>
       </div>
 
       <div className="flex justify-end">
-        <Button className="gradient-primary text-primary-foreground"><Plus className="h-4 w-4 mr-2" /> Besuch planen</Button>
+        <Button className="gradient-primary text-primary-foreground"><Plus className="h-4 w-4 mr-2" /> {t("visits.planVisit")}</Button>
       </div>
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
-          <TabsTrigger value="today">Heute ({todayVisits.length})</TabsTrigger>
-          <TabsTrigger value="tomorrow">Morgen ({tomorrowVisits.length})</TabsTrigger>
-          <TabsTrigger value="all">Alle ({visits.length})</TabsTrigger>
+          <TabsTrigger value="today">{t("visits.today")} ({todayVisits.length})</TabsTrigger>
+          <TabsTrigger value="tomorrow">{t("visits.tomorrow")} ({tomorrowVisits.length})</TabsTrigger>
+          <TabsTrigger value="all">{t("visits.all")} ({visits.length})</TabsTrigger>
         </TabsList>
         <TabsContent value="today" className="mt-4">
-          <Card><CardHeader className="pb-3"><CardTitle className="text-base">Sonntag, 8. März 2026</CardTitle></CardHeader><CardContent className="space-y-2">{todayVisits.map(renderVisit)}</CardContent></Card>
+          <Card><CardHeader className="pb-3"><CardTitle className="text-base">{t("visits.sundayMar8")}</CardTitle></CardHeader><CardContent className="space-y-2">{todayVisits.map(renderVisit)}</CardContent></Card>
         </TabsContent>
         <TabsContent value="tomorrow" className="mt-4">
-          <Card><CardHeader className="pb-3"><CardTitle className="text-base">Montag, 9. März 2026</CardTitle></CardHeader><CardContent className="space-y-2">{tomorrowVisits.map(renderVisit)}</CardContent></Card>
+          <Card><CardHeader className="pb-3"><CardTitle className="text-base">{t("visits.mondayMar9")}</CardTitle></CardHeader><CardContent className="space-y-2">{tomorrowVisits.map(renderVisit)}</CardContent></Card>
         </TabsContent>
         <TabsContent value="all" className="mt-4">
-          <Card><CardHeader className="pb-3"><CardTitle className="text-base">Alle Besuche</CardTitle></CardHeader><CardContent className="space-y-2">{visits.map(renderVisit)}</CardContent></Card>
+          <Card><CardHeader className="pb-3"><CardTitle className="text-base">{t("visits.allVisits")}</CardTitle></CardHeader><CardContent className="space-y-2">{visits.map(renderVisit)}</CardContent></Card>
         </TabsContent>
       </Tabs>
     </div>

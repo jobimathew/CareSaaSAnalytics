@@ -17,14 +17,12 @@ import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, RadarChart,
   PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, LineChart, Line,
 } from "recharts";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 const statusBadge: Record<string, string> = {
   "on-duty": "bg-success/10 text-success border-success/20",
   available: "bg-info/10 text-info border-info/20",
   "off-duty": "bg-muted text-muted-foreground border-border",
-};
-const statusLabel: Record<string, string> = {
-  "on-duty": "Im Dienst", available: "Verfügbar", "off-duty": "Frei",
 };
 
 function getRiskBadges(cg: Caregiver) {
@@ -36,6 +34,7 @@ function getRiskBadges(cg: Caregiver) {
 }
 
 export default function Caregivers() {
+  const { t } = useLanguage();
   const [tab, setTab] = useState("leaderboard");
   const [selected, setSelected] = useState<Caregiver | null>(null);
 
@@ -52,9 +51,8 @@ export default function Caregivers() {
 
   const workloadData = caregivers.map((cg) => ({
     name: cg.name.split(" ")[0],
-    stunden: cg.avgWorkingHours,
-    überstunden: cg.overtimeHours,
-    auslastung: cg.utilizationPercent,
+    [t("cg.hours")]: cg.avgWorkingHours,
+    [t("cg.overtime")]: cg.overtimeHours,
   }));
 
   const punctualityTrend = [
@@ -68,63 +66,57 @@ export default function Caregivers() {
 
   return (
     <div className="space-y-4">
-      {/* Summary KPIs */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <Card className="p-4">
-          <div className="flex items-center gap-2 mb-1"><CheckCircle className="h-4 w-4 text-success" /><span className="text-xs text-muted-foreground">Ø Abschlussrate</span></div>
+          <div className="flex items-center gap-2 mb-1"><CheckCircle className="h-4 w-4 text-success" /><span className="text-xs text-muted-foreground">{t("cg.avgCompletion")}</span></div>
           <p className="text-xl font-bold">{avgCompletion}%</p>
         </Card>
         <Card className="p-4">
-          <div className="flex items-center gap-2 mb-1"><Clock className="h-4 w-4 text-info" /><span className="text-xs text-muted-foreground">Ø Pünktlichkeit</span></div>
+          <div className="flex items-center gap-2 mb-1"><Clock className="h-4 w-4 text-info" /><span className="text-xs text-muted-foreground">{t("cg.avgPunctuality")}</span></div>
           <p className="text-xl font-bold">{avgPunctuality}%</p>
         </Card>
         <Card className="p-4">
-          <div className="flex items-center gap-2 mb-1"><Star className="h-4 w-4 text-warning" /><span className="text-xs text-muted-foreground">Ø Zufriedenheit</span></div>
+          <div className="flex items-center gap-2 mb-1"><Star className="h-4 w-4 text-warning" /><span className="text-xs text-muted-foreground">{t("cg.avgSatisfaction")}</span></div>
           <p className="text-xl font-bold">{avgSatisfaction}/5</p>
         </Card>
         <Card className="p-4">
-          <div className="flex items-center gap-2 mb-1"><Target className="h-4 w-4 text-primary" /><span className="text-xs text-muted-foreground">Ø Auslastung</span></div>
+          <div className="flex items-center gap-2 mb-1"><Target className="h-4 w-4 text-primary" /><span className="text-xs text-muted-foreground">{t("cg.avgUtilization")}</span></div>
           <p className="text-xl font-bold">{avgUtilization}%</p>
         </Card>
       </div>
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
-          <TabsTrigger value="leaderboard">Leaderboard</TabsTrigger>
-          <TabsTrigger value="workload">Arbeitsbelastung</TabsTrigger>
-          <TabsTrigger value="trends">Trends</TabsTrigger>
-          <TabsTrigger value="profiles">Profile</TabsTrigger>
+          <TabsTrigger value="leaderboard">{t("cg.leaderboard")}</TabsTrigger>
+          <TabsTrigger value="workload">{t("cg.workload")}</TabsTrigger>
+          <TabsTrigger value="trends">{t("cg.trends")}</TabsTrigger>
+          <TabsTrigger value="profiles">{t("cg.profiles")}</TabsTrigger>
         </TabsList>
 
-        {/* Leaderboard */}
         <TabsContent value="leaderboard" className="mt-4">
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-semibold flex items-center gap-2"><Trophy className="h-4 w-4 text-warning" /> Pflegekräfte Leaderboard</CardTitle>
+              <CardTitle className="text-sm font-semibold flex items-center gap-2"><Trophy className="h-4 w-4 text-warning" /> {t("cg.leaderboardTitle")}</CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-10">#</TableHead>
-                    <TableHead>Pflegekraft</TableHead>
-                    <TableHead>Bezirk</TableHead>
-                    <TableHead className="text-right">Abschluss</TableHead>
-                    <TableHead className="text-right">Pünktlichkeit</TableHead>
-                    <TableHead className="text-right">Zufriedenheit</TableHead>
-                    <TableHead className="text-right">Auslastung</TableHead>
-                    <TableHead className="text-right">Training</TableHead>
-                    <TableHead>Risiko</TableHead>
+                    <TableHead>{t("cg.caregiver")}</TableHead>
+                    <TableHead>{t("cg.district")}</TableHead>
+                    <TableHead className="text-right">{t("cg.completion")}</TableHead>
+                    <TableHead className="text-right">{t("cg.punctuality")}</TableHead>
+                    <TableHead className="text-right">{t("cg.satisfaction")}</TableHead>
+                    <TableHead className="text-right">{t("cg.utilization")}</TableHead>
+                    <TableHead className="text-right">{t("cg.training")}</TableHead>
+                    <TableHead>{t("cg.risk")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {sorted.map((cg, i) => (
                     <TableRow key={cg.id} className="cursor-pointer hover:bg-muted/50" onClick={() => setSelected(cg)}>
-                      <TableCell>
-                        <span className={`font-bold ${i === 0 ? "text-warning" : i === 1 ? "text-muted-foreground" : ""}`}>
-                          {i + 1}
-                        </span>
-                      </TableCell>
+                      <TableCell><span className={`font-bold ${i === 0 ? "text-warning" : i === 1 ? "text-muted-foreground" : ""}`}>{i + 1}</span></TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
                           <div className="h-7 w-7 rounded-full gradient-primary flex items-center justify-center text-[10px] font-bold text-primary-foreground">{cg.avatar}</div>
@@ -155,11 +147,10 @@ export default function Caregivers() {
           </Card>
         </TabsContent>
 
-        {/* Workload */}
         <TabsContent value="workload" className="mt-4">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <Card>
-              <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold">Arbeitsbelastung (Std./Woche)</CardTitle></CardHeader>
+              <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold">{t("cg.workloadTitle")}</CardTitle></CardHeader>
               <CardContent>
                 <div className="h-64">
                   <ResponsiveContainer width="100%" height="100%">
@@ -167,15 +158,15 @@ export default function Caregivers() {
                       <XAxis dataKey="name" tick={{ fontSize: 11 }} />
                       <YAxis tick={{ fontSize: 11 }} />
                       <Tooltip />
-                      <Bar dataKey="stunden" name="Stunden" fill="hsl(185, 65%, 36%)" radius={[3, 3, 0, 0]} />
-                      <Bar dataKey="überstunden" name="Überstunden" fill="hsl(38, 92%, 50%)" radius={[3, 3, 0, 0]} />
+                      <Bar dataKey={t("cg.hours")} fill="hsl(185, 65%, 36%)" radius={[3, 3, 0, 0]} />
+                      <Bar dataKey={t("cg.overtime")} fill="hsl(38, 92%, 50%)" radius={[3, 3, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
               </CardContent>
             </Card>
             <Card>
-              <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold">Auslastung (%)</CardTitle></CardHeader>
+              <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold">{t("cg.utilizationTitle")}</CardTitle></CardHeader>
               <CardContent>
                 <div className="space-y-3">
                   {caregivers.map((cg) => (
@@ -191,7 +182,7 @@ export default function Caregivers() {
               </CardContent>
             </Card>
             <Card>
-              <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold">Reisedistanz pro Pflegekraft (km)</CardTitle></CardHeader>
+              <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold">{t("cg.travelDistance")}</CardTitle></CardHeader>
               <CardContent>
                 <div className="h-64">
                   <ResponsiveContainer width="100%" height="100%">
@@ -206,7 +197,7 @@ export default function Caregivers() {
               </CardContent>
             </Card>
             <Card>
-              <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold">Verpasste Besuche</CardTitle></CardHeader>
+              <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold">{t("cg.missedVisits")}</CardTitle></CardHeader>
               <CardContent>
                 <div className="space-y-3">
                   {caregivers.map((cg) => (
@@ -217,7 +208,7 @@ export default function Caregivers() {
                       </div>
                       <div className="flex items-center gap-2">
                         <span className={`text-sm font-bold ${cg.missedVisits > 15 ? "text-destructive" : cg.missedVisits > 10 ? "text-warning" : "text-success"}`}>{cg.missedVisits}</span>
-                        <span className="text-xs text-muted-foreground">verpasst</span>
+                        <span className="text-xs text-muted-foreground">{t("cg.missed")}</span>
                       </div>
                     </div>
                   ))}
@@ -227,11 +218,10 @@ export default function Caregivers() {
           </div>
         </TabsContent>
 
-        {/* Trends */}
         <TabsContent value="trends" className="mt-4">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <Card>
-              <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold">Pünktlichkeitstrend (%)</CardTitle></CardHeader>
+              <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold">{t("cg.punctualityTrend")}</CardTitle></CardHeader>
               <CardContent>
                 <div className="h-64">
                   <ResponsiveContainer width="100%" height="100%">
@@ -249,7 +239,7 @@ export default function Caregivers() {
               </CardContent>
             </Card>
             <Card>
-              <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold">Zufriedenheitstrend</CardTitle></CardHeader>
+              <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold">{t("cg.satisfactionTrend")}</CardTitle></CardHeader>
               <CardContent>
                 <div className="h-64">
                   <ResponsiveContainer width="100%" height="100%">
@@ -276,7 +266,6 @@ export default function Caregivers() {
           </div>
         </TabsContent>
 
-        {/* Profiles */}
         <TabsContent value="profiles" className="mt-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {caregivers.map((cg) => (
@@ -287,7 +276,9 @@ export default function Caregivers() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
                         <CardTitle className="text-base">{cg.name}</CardTitle>
-                        <Badge variant="outline" className={statusBadge[cg.status]}>{statusLabel[cg.status]}</Badge>
+                        <Badge variant="outline" className={statusBadge[cg.status]}>
+                          {t(`status.${cg.status === "on-duty" ? "onDuty" : cg.status === "available" ? "available" : "offDuty"}`)}
+                        </Badge>
                       </div>
                       <p className="text-xs text-muted-foreground">{cg.specialization} · {cg.shiftPattern}</p>
                     </div>
@@ -295,15 +286,15 @@ export default function Caregivers() {
                 </CardHeader>
                 <CardContent className="space-y-2 text-sm">
                   <div className="grid grid-cols-3 gap-2 text-center border rounded-lg p-2">
-                    <div><p className="text-lg font-bold text-primary">{cg.completionRate}%</p><p className="text-[10px] text-muted-foreground">Abschluss</p></div>
-                    <div><p className="text-lg font-bold text-info">{cg.punctualityRate}%</p><p className="text-[10px] text-muted-foreground">Pünktlich</p></div>
-                    <div><p className="text-lg font-bold text-warning">{cg.satisfactionScore}</p><p className="text-[10px] text-muted-foreground">Bewertung</p></div>
+                    <div><p className="text-lg font-bold text-primary">{cg.completionRate}%</p><p className="text-[10px] text-muted-foreground">{t("cg.completion")}</p></div>
+                    <div><p className="text-lg font-bold text-info">{cg.punctualityRate}%</p><p className="text-[10px] text-muted-foreground">{t("cg.punctuality")}</p></div>
+                    <div><p className="text-lg font-bold text-warning">{cg.satisfactionScore}</p><p className="text-[10px] text-muted-foreground">{t("cg.rating")}</p></div>
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-xs">
-                    <div className="flex items-center gap-1.5 text-muted-foreground"><Users className="h-3 w-3" />{cg.assignedClients} Klienten</div>
-                    <div className="flex items-center gap-1.5 text-muted-foreground"><MapPin className="h-3 w-3" />{cg.avgTravelDistance} km Ø</div>
-                    <div className="flex items-center gap-1.5 text-muted-foreground"><Clock className="h-3 w-3" />{cg.avgWorkingHours}h/Wo</div>
-                    <div className="flex items-center gap-1.5 text-muted-foreground"><Target className="h-3 w-3" />{cg.utilizationPercent}% Auslastung</div>
+                    <div className="flex items-center gap-1.5 text-muted-foreground"><Users className="h-3 w-3" />{cg.assignedClients} {t("cg.clients")}</div>
+                    <div className="flex items-center gap-1.5 text-muted-foreground"><MapPin className="h-3 w-3" />{cg.avgTravelDistance} {t("cg.avgKm")}</div>
+                    <div className="flex items-center gap-1.5 text-muted-foreground"><Clock className="h-3 w-3" />{cg.avgWorkingHours}{t("cg.hoursPerWeek")}</div>
+                    <div className="flex items-center gap-1.5 text-muted-foreground"><Target className="h-3 w-3" />{cg.utilizationPercent}% {t("cg.utilization")}</div>
                   </div>
                   <div className="flex flex-wrap gap-1">
                     {cg.districts.map((d) => <Badge key={d} variant="secondary" className="text-[10px]">{d}</Badge>)}
@@ -316,60 +307,37 @@ export default function Caregivers() {
         </TabsContent>
       </Tabs>
 
-      {/* Profile Detail Dialog */}
       {selected && (
         <Dialog open={!!selected} onOpenChange={() => setSelected(null)}>
           <DialogContent className="max-w-lg">
             <DialogHeader>
-              <DialogTitle className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-full gradient-primary flex items-center justify-center text-sm font-bold text-primary-foreground">{selected.avatar}</div>
-                <div>
-                  <p>{selected.name}</p>
-                  <p className="text-xs font-normal text-muted-foreground">{selected.specialization} · {selected.shiftPattern}</p>
-                </div>
+              <DialogTitle className="flex items-center justify-between">
+                {selected.name}
+                <Badge variant="outline" className={statusBadge[selected.status]}>
+                  {t(`status.${selected.status === "on-duty" ? "onDuty" : selected.status === "available" ? "available" : "offDuty"}`)}
+                </Badge>
               </DialogTitle>
             </DialogHeader>
-            <div className="space-y-4 text-sm">
-              <div className="grid grid-cols-4 gap-2 text-center">
-                <div className="border rounded-lg p-2"><p className="text-lg font-bold text-primary">{selected.completionRate}%</p><p className="text-[10px] text-muted-foreground">Abschluss</p></div>
-                <div className="border rounded-lg p-2"><p className="text-lg font-bold text-info">{selected.punctualityRate}%</p><p className="text-[10px] text-muted-foreground">Pünktlich</p></div>
-                <div className="border rounded-lg p-2"><p className="text-lg font-bold text-warning">{selected.satisfactionScore}</p><p className="text-[10px] text-muted-foreground">Bewertung</p></div>
-                <div className="border rounded-lg p-2"><p className="text-lg font-bold">{selected.utilizationPercent}%</p><p className="text-[10px] text-muted-foreground">Auslastung</p></div>
-              </div>
+            <div className="space-y-3 text-sm">
               <div className="grid grid-cols-2 gap-3">
-                <div><p className="text-muted-foreground text-xs">Besuche gesamt</p><p className="font-medium">{selected.totalVisits}</p></div>
-                <div><p className="text-muted-foreground text-xs">Verpasste Besuche</p><p className="font-medium">{selected.missedVisits}</p></div>
-                <div><p className="text-muted-foreground text-xs">Ø Verspätung</p><p className="font-medium">{selected.avgLateness} min</p></div>
-                <div><p className="text-muted-foreground text-xs">Ø Reisedistanz</p><p className="font-medium">{selected.avgTravelDistance} km</p></div>
-                <div><p className="text-muted-foreground text-xs">Ø Besuchsdauer</p><p className="font-medium">{selected.avgVisitDuration} min</p></div>
-                <div><p className="text-muted-foreground text-xs">Plantreue</p><p className="font-medium">{selected.scheduleAdherence}%</p></div>
-                <div><p className="text-muted-foreground text-xs">Arbeitszeit</p><p className="font-medium">{selected.avgWorkingHours}h/Wo + {selected.overtimeHours}h ÜS</p></div>
-                <div>
-                  <p className="text-muted-foreground text-xs">Training</p>
-                  <div className="flex items-center gap-2">
-                    <Progress value={selected.trainingCompletion} className="h-1.5 flex-1" />
-                    <span className="text-xs font-medium">{selected.trainingCompletion}%</span>
-                  </div>
-                </div>
+                <div><p className="text-muted-foreground text-xs">{t("cg.profile.assignedClients")}</p><p className="font-medium">{selected.assignedClients}</p></div>
+                <div><p className="text-muted-foreground text-xs">{t("cg.profile.districtCoverage")}</p><p className="font-medium">{selected.districts.join(", ")}</p></div>
+                <div><p className="text-muted-foreground text-xs">{t("cg.profile.shiftPattern")}</p><p className="font-medium">{selected.shiftPattern}</p></div>
+                <div><p className="text-muted-foreground text-xs">{t("cg.profile.totalVisits")}</p><p className="font-medium">{selected.totalVisits}</p></div>
+                <div><p className="text-muted-foreground text-xs">{t("cg.profile.avgLateness")}</p><p className="font-medium">{selected.avgLateness} {t("cg.profile.min")}</p></div>
+                <div><p className="text-muted-foreground text-xs">{t("cg.profile.avgTravelDist")}</p><p className="font-medium">{selected.avgTravelDistance} {t("cg.profile.km")}</p></div>
+                <div><p className="text-muted-foreground text-xs">{t("cg.profile.satisfactionScore")}</p><p className="font-medium">{selected.satisfactionScore} / 5</p></div>
+                <div><p className="text-muted-foreground text-xs">{t("cg.profile.trainingStatus")}</p><p className="font-medium">{selected.trainingCompletion}%</p></div>
               </div>
               <div>
-                <p className="text-muted-foreground text-xs mb-1">Bezirke</p>
-                <div className="flex flex-wrap gap-1">{selected.districts.map((d) => <Badge key={d} variant="secondary" className="text-xs">{d}</Badge>)}</div>
-              </div>
-              <div>
-                <p className="text-muted-foreground text-xs mb-1">Fähigkeiten</p>
-                <div className="flex flex-wrap gap-1">{selected.skills.map((s) => <Badge key={s} variant="outline" className="text-xs">{s}</Badge>)}</div>
-              </div>
-              {selected.riskFlags.length > 0 && (
-                <div>
-                  <p className="text-muted-foreground text-xs mb-1">Risikohinweise</p>
+                <p className="text-muted-foreground text-xs mb-1">{t("cg.profile.riskFlags")}</p>
+                {selected.riskFlags.length > 0 ? (
                   <div className="flex flex-wrap gap-1">{getRiskBadges(selected)}</div>
-                </div>
-              )}
-              <div className="flex gap-2 pt-1">
-                <Button variant="outline" className="flex-1">Zeitplan</Button>
-                <Button className="flex-1 gradient-primary text-primary-foreground">Zuweisen</Button>
+                ) : (
+                  <Badge variant="outline" className="bg-success/10 text-success border-success/20">{t("cg.profile.noRisk")}</Badge>
+                )}
               </div>
+              <Button variant="outline" className="w-full" onClick={() => setSelected(null)}>{t("cg.profile.close")}</Button>
             </div>
           </DialogContent>
         </Dialog>

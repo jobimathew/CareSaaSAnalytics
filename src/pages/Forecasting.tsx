@@ -9,6 +9,7 @@ import { CalendarClock, Sprout, Droplets, Phone, TrendingUp, Sun, Snowflake } fr
 import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer,
 } from "recharts";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 function confidenceColor(c: number) {
   if (c >= 85) return "bg-success/10 text-success border-success/20";
@@ -17,6 +18,7 @@ function confidenceColor(c: number) {
 }
 
 export default function Forecasting() {
+  const { t } = useLanguage();
   const contactThisMonth = seasonalPredictions.filter((p) =>
     p.predictedMonth.includes("März") || p.predictedMonth.includes("April")
   );
@@ -26,29 +28,27 @@ export default function Forecasting() {
 
   return (
     <div className="space-y-5">
-      {/* KPI Row */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <Card className="p-4">
-          <div className="flex items-center gap-2 mb-1"><Phone className="h-4 w-4 text-primary" /><span className="text-xs text-muted-foreground">Kontaktieren (Mär/Apr)</span></div>
+          <div className="flex items-center gap-2 mb-1"><Phone className="h-4 w-4 text-primary" /><span className="text-xs text-muted-foreground">{t("forecast.contactMarApr")}</span></div>
           <p className="text-xl font-bold text-primary">{contactThisMonth.length}</p>
         </Card>
         <Card className="p-4">
-          <div className="flex items-center gap-2 mb-1"><Sprout className="h-4 w-4 text-success" /><span className="text-xs text-muted-foreground">Garten-Prognosen</span></div>
+          <div className="flex items-center gap-2 mb-1"><Sprout className="h-4 w-4 text-success" /><span className="text-xs text-muted-foreground">{t("forecast.gardenPredictions")}</span></div>
           <p className="text-xl font-bold text-success">{gardenPredictions.length}</p>
         </Card>
         <Card className="p-4">
-          <div className="flex items-center gap-2 mb-1"><Droplets className="h-4 w-4 text-info" /><span className="text-xs text-muted-foreground">Fenster-Prognosen</span></div>
+          <div className="flex items-center gap-2 mb-1"><Droplets className="h-4 w-4 text-info" /><span className="text-xs text-muted-foreground">{t("forecast.windowPredictions")}</span></div>
           <p className="text-xl font-bold text-info">{windowPredictions.length}</p>
         </Card>
         <Card className="p-4">
-          <div className="flex items-center gap-2 mb-1"><TrendingUp className="h-4 w-4 text-warning" /><span className="text-xs text-muted-foreground">Reaktivierungschancen</span></div>
+          <div className="flex items-center gap-2 mb-1"><TrendingUp className="h-4 w-4 text-warning" /><span className="text-xs text-muted-foreground">{t("forecast.reactivationOpps")}</span></div>
           <p className="text-xl font-bold text-warning">{reactivation.length}</p>
         </Card>
       </div>
 
-      {/* Seasonal Demand Chart */}
       <Card>
-        <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold">Saisonale Nachfrageprognose nach Leistungsart</CardTitle></CardHeader>
+        <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold">{t("forecast.seasonalDemandByService")}</CardTitle></CardHeader>
         <CardContent>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
@@ -56,10 +56,10 @@ export default function Forecasting() {
                 <XAxis dataKey="month" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip />
-                <Area type="monotone" dataKey="gartenarbeit" name="Gartenarbeit" fill="hsl(152, 60%, 40%)" stroke="hsl(152, 60%, 40%)" fillOpacity={0.5} stackId="1" />
-                <Area type="monotone" dataKey="fensterreinigung" name="Fensterreinigung" fill="hsl(205, 80%, 50%)" stroke="hsl(205, 80%, 50%)" fillOpacity={0.5} stackId="1" />
-                <Area type="monotone" dataKey="hausarbeit" name="Hausarbeit" fill="hsl(38, 92%, 50%)" stroke="hsl(38, 92%, 50%)" fillOpacity={0.4} stackId="1" />
-                <Area type="monotone" dataKey="gesellschaft" name="Gesellschaft" fill="hsl(185, 65%, 36%)" stroke="hsl(185, 65%, 36%)" fillOpacity={0.4} stackId="1" />
+                <Area type="monotone" dataKey="gartenarbeit" name={t("forecast.gardening")} fill="hsl(152, 60%, 40%)" stroke="hsl(152, 60%, 40%)" fillOpacity={0.5} stackId="1" />
+                <Area type="monotone" dataKey="fensterreinigung" name={t("forecast.windowCleaning")} fill="hsl(205, 80%, 50%)" stroke="hsl(205, 80%, 50%)" fillOpacity={0.5} stackId="1" />
+                <Area type="monotone" dataKey="hausarbeit" name={t("forecast.housework")} fill="hsl(38, 92%, 50%)" stroke="hsl(38, 92%, 50%)" fillOpacity={0.4} stackId="1" />
+                <Area type="monotone" dataKey="gesellschaft" name={t("forecast.companionship")} fill="hsl(185, 65%, 36%)" stroke="hsl(185, 65%, 36%)" fillOpacity={0.4} stackId="1" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -67,11 +67,10 @@ export default function Forecasting() {
       </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Contact This Month Widget */}
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
-              <Phone className="h-4 w-4 text-primary" /> Klienten kontaktieren (Mär/Apr)
+              <Phone className="h-4 w-4 text-primary" /> {t("forecast.contactClientsMarApr")}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
@@ -84,18 +83,17 @@ export default function Forecasting() {
                 </div>
                 <div className="flex items-center gap-2 ml-2">
                   <Badge variant="outline" className={confidenceColor(p.confidence)}>{p.confidence}%</Badge>
-                  <Button variant="outline" size="sm" className="text-xs h-7">Kontakt</Button>
+                  <Button variant="outline" size="sm" className="text-xs h-7">{t("forecast.contact")}</Button>
                 </div>
               </div>
             ))}
           </CardContent>
         </Card>
 
-        {/* Reactivation Opportunities */}
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-warning" /> Reaktivierungschancen
+              <TrendingUp className="h-4 w-4 text-warning" /> {t("forecast.reactivationOppsTitle")}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
@@ -104,29 +102,28 @@ export default function Forecasting() {
                 <div>
                   <p className="text-sm font-medium">{c.name}</p>
                   <p className="text-xs text-muted-foreground">
-                    Letzter Besuch: {c.lastServiceDate} · {c.seasonalServices.map((s) => s.category).join(", ")}
+                    {t("forecast.lastVisit")}: {c.lastServiceDate} · {c.seasonalServices.map((s) => s.category).join(", ")}
                   </p>
                 </div>
-                <Button variant="outline" size="sm" className="text-xs h-7">Reaktivieren</Button>
+                <Button variant="outline" size="sm" className="text-xs h-7">{t("forecast.reactivate")}</Button>
               </div>
-            )) : <p className="text-sm text-muted-foreground">Keine Reaktivierungschancen</p>}
+            )) : <p className="text-sm text-muted-foreground">{t("forecast.noReactivation")}</p>}
           </CardContent>
         </Card>
       </div>
 
-      {/* Full Prediction Table */}
       <Card>
-        <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold">Alle Saisonalen Prognosen</CardTitle></CardHeader>
+        <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold">{t("forecast.allPredictions")}</CardTitle></CardHeader>
         <CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Klient</TableHead>
-                <TableHead>Leistung</TableHead>
-                <TableHead>Prognostizierter Monat</TableHead>
-                <TableHead>Zuletzt genutzt</TableHead>
-                <TableHead className="text-right">Konfidenz</TableHead>
-                <TableHead>Begründung</TableHead>
+                <TableHead>{t("forecast.client")}</TableHead>
+                <TableHead>{t("forecast.service")}</TableHead>
+                <TableHead>{t("forecast.predictedMonth")}</TableHead>
+                <TableHead>{t("forecast.lastUsed")}</TableHead>
+                <TableHead className="text-right">{t("forecast.confidence")}</TableHead>
+                <TableHead>{t("forecast.reason")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

@@ -12,12 +12,7 @@ import {
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell,
 } from "recharts";
-
-const reasonIcons: Record<string, any> = {
-  Inaktivität: Clock, Budgeterschöpfung: Wallet, Unzufriedenheit: Frown,
-  Terminkonflikt: Calendar, "Pflegekraft-Mismatch": UserX, Saisonende: Calendar,
-  Umzug: MapPinOff, Finanzierungsablehnung: Wallet,
-};
+import { useLanguage } from "@/contexts/LanguageContext";
 
 const reasonColors = [
   "hsl(0, 72%, 51%)", "hsl(38, 92%, 50%)", "hsl(25, 85%, 55%)", "hsl(185, 65%, 36%)",
@@ -25,36 +20,35 @@ const reasonColors = [
 ];
 
 export default function Churn() {
+  const { t } = useLanguage();
   const atRiskClients = clients.filter((c) => c.churnRisk > 25 && c.status === "active");
   const churnedClients = clients.filter((c) => c.status === "churned");
   const churnRate = ((churnedClients.length / clients.length) * 100).toFixed(1);
 
   return (
     <div className="space-y-5">
-      {/* Summary */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <Card className="p-4">
-          <div className="flex items-center gap-2 mb-1"><UserX className="h-4 w-4 text-destructive" /><span className="text-xs text-muted-foreground">Abwanderungsrate</span></div>
+          <div className="flex items-center gap-2 mb-1"><UserX className="h-4 w-4 text-destructive" /><span className="text-xs text-muted-foreground">{t("churn.churnRate")}</span></div>
           <p className="text-xl font-bold text-destructive">{churnRate}%</p>
         </Card>
         <Card className="p-4">
-          <div className="flex items-center gap-2 mb-1"><AlertTriangle className="h-4 w-4 text-warning" /><span className="text-xs text-muted-foreground">Risiko-Klienten</span></div>
+          <div className="flex items-center gap-2 mb-1"><AlertTriangle className="h-4 w-4 text-warning" /><span className="text-xs text-muted-foreground">{t("churn.riskClients")}</span></div>
           <p className="text-xl font-bold text-warning">{atRiskClients.length}</p>
         </Card>
         <Card className="p-4">
-          <div className="flex items-center gap-2 mb-1"><TrendingDown className="h-4 w-4 text-muted-foreground" /><span className="text-xs text-muted-foreground">Abgewanderte Klienten</span></div>
+          <div className="flex items-center gap-2 mb-1"><TrendingDown className="h-4 w-4 text-muted-foreground" /><span className="text-xs text-muted-foreground">{t("churn.churnedClients")}</span></div>
           <p className="text-xl font-bold">{churnedClients.length}</p>
         </Card>
         <Card className="p-4">
-          <div className="flex items-center gap-2 mb-1"><Clock className="h-4 w-4 text-info" /><span className="text-xs text-muted-foreground">Ø Inaktivitätstage</span></div>
+          <div className="flex items-center gap-2 mb-1"><Clock className="h-4 w-4 text-info" /><span className="text-xs text-muted-foreground">{t("churn.avgInactivityDays")}</span></div>
           <p className="text-xl font-bold">42</p>
         </Card>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Churn Rate Trend */}
         <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold">Abwanderungsrate Trend</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold">{t("churn.rateTrend")}</CardTitle></CardHeader>
           <CardContent>
             <div className="h-56">
               <ResponsiveContainer width="100%" height="100%">
@@ -62,17 +56,16 @@ export default function Churn() {
                   <XAxis dataKey="month" tick={{ fontSize: 11 }} />
                   <YAxis tick={{ fontSize: 11 }} unit="%" />
                   <Tooltip />
-                  <Line type="monotone" dataKey="rate" name="Churn-Rate" stroke="hsl(0, 72%, 51%)" strokeWidth={2.5} dot={{ fill: "hsl(0, 72%, 51%)", r: 4 }} />
-                  <Line type="monotone" dataKey="atRisk" name="Risiko-Klienten" stroke="hsl(38, 92%, 50%)" strokeWidth={2} strokeDasharray="5,3" />
+                  <Line type="monotone" dataKey="rate" name={t("churn.churnRateLabel")} stroke="hsl(0, 72%, 51%)" strokeWidth={2.5} dot={{ fill: "hsl(0, 72%, 51%)", r: 4 }} />
+                  <Line type="monotone" dataKey="atRisk" name={t("churn.riskClients")} stroke="hsl(38, 92%, 50%)" strokeWidth={2} strokeDasharray="5,3" />
                 </LineChart>
               </ResponsiveContainer>
             </div>
           </CardContent>
         </Card>
 
-        {/* Churn Reasons Breakdown */}
         <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold">Abwanderungsgründe</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold">{t("churn.reasons")}</CardTitle></CardHeader>
           <CardContent>
             <div className="h-56">
               <ResponsiveContainer width="100%" height="100%">
@@ -95,18 +88,17 @@ export default function Churn() {
           </CardContent>
         </Card>
 
-        {/* Retention Cohort */}
         <Card className="lg:col-span-2">
-          <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold">Retention Kohorten-Ansicht (%)</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold">{t("churn.retentionCohort")}</CardTitle></CardHeader>
           <CardContent className="p-0">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Kohorte</TableHead>
-                  <TableHead className="text-right">Monat 1</TableHead>
-                  <TableHead className="text-right">Monat 3</TableHead>
-                  <TableHead className="text-right">Monat 6</TableHead>
-                  <TableHead className="text-right">Monat 12</TableHead>
+                  <TableHead>{t("churn.cohort")}</TableHead>
+                  <TableHead className="text-right">{t("churn.month1")}</TableHead>
+                  <TableHead className="text-right">{t("churn.month3")}</TableHead>
+                  <TableHead className="text-right">{t("churn.month6")}</TableHead>
+                  <TableHead className="text-right">{t("churn.month12")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -125,29 +117,28 @@ export default function Churn() {
         </Card>
       </div>
 
-      {/* At-Risk Clients Table */}
       <Card>
-        <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-warning" /> Risiko-Klienten</CardTitle></CardHeader>
+        <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-warning" /> {t("churn.atRiskTable")}</CardTitle></CardHeader>
         <CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Klient</TableHead>
-                <TableHead>Bezirk</TableHead>
-                <TableHead>Pflegegrad</TableHead>
-                <TableHead className="text-right">Letzter Besuch</TableHead>
-                <TableHead className="text-right">Freq./Mo.</TableHead>
-                <TableHead className="text-right">Zufriedenheit</TableHead>
-                <TableHead className="text-right">Risiko</TableHead>
-                <TableHead>Möglicher Grund</TableHead>
+                <TableHead>{t("churn.client")}</TableHead>
+                <TableHead>{t("churn.district")}</TableHead>
+                <TableHead>{t("churn.careLevel")}</TableHead>
+                <TableHead className="text-right">{t("churn.lastVisit")}</TableHead>
+                <TableHead className="text-right">{t("churn.freqMonth")}</TableHead>
+                <TableHead className="text-right">{t("churn.satisfaction")}</TableHead>
+                <TableHead className="text-right">{t("churn.risk")}</TableHead>
+                <TableHead>{t("churn.possibleReason")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {atRiskClients.sort((a, b) => b.churnRisk - a.churnRisk).map((c) => {
-                let reason = "Sinkende Frequenz";
-                if (c.approvedBudget > 0 && c.usedBudget / c.approvedBudget > 0.85) reason = "Budget fast erschöpft";
-                if (c.satisfactionScore < 4.0) reason = "Niedrige Zufriedenheit";
-                if (c.visitFrequency <= 2) reason = "Geringe Nutzung";
+                let reason = t("churn.decliningFrequency");
+                if (c.approvedBudget > 0 && c.usedBudget / c.approvedBudget > 0.85) reason = t("churn.budgetExhausted");
+                if (c.satisfactionScore < 4.0) reason = t("churn.lowSatisfaction");
+                if (c.visitFrequency <= 2) reason = t("churn.lowUsage");
                 return (
                   <TableRow key={c.id}>
                     <TableCell className="font-medium">{c.name}</TableCell>
@@ -170,19 +161,18 @@ export default function Churn() {
         </CardContent>
       </Card>
 
-      {/* Churned Clients */}
       <Card>
-        <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold">Abgewanderte Klienten</CardTitle></CardHeader>
+        <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold">{t("churn.churnedClients")}</CardTitle></CardHeader>
         <CardContent className="space-y-2">
           {churnedClients.map((c) => (
             <div key={c.id} className="flex items-center justify-between rounded-lg border p-3">
               <div>
                 <p className="text-sm font-medium">{c.name}</p>
-                <p className="text-xs text-muted-foreground">{c.district} · {c.careLevel} · Letzter Besuch: {c.lastServiceDate}</p>
+                <p className="text-xs text-muted-foreground">{c.district} · {c.careLevel} · {t("churn.lastVisitLabel")}: {c.lastServiceDate}</p>
               </div>
               <div className="flex items-center gap-2">
                 <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/20 text-xs">{c.churnReason}</Badge>
-                <Button variant="outline" size="sm" className="text-xs">Reaktivieren</Button>
+                <Button variant="outline" size="sm" className="text-xs">{t("churn.reactivate")}</Button>
               </div>
             </div>
           ))}
