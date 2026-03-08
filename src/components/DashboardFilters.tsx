@@ -2,6 +2,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button";
 import { Filter, X } from "lucide-react";
 import { districts, serviceCategories } from "@/data/mockData";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface DashboardFiltersProps {
   dateRange: string;
@@ -16,19 +17,21 @@ interface DashboardFiltersProps {
 }
 
 const careLevels = ["Alle", "Pflegegrad 1", "Pflegegrad 2", "Pflegegrad 3", "Pflegegrad 4", "Pflegegrad 5", "Keine"];
-const dateRanges = [
-  { value: "today", label: "Heute" },
-  { value: "week", label: "Diese Woche" },
-  { value: "month", label: "Dieser Monat" },
-  { value: "quarter", label: "Dieses Quartal" },
-  { value: "year", label: "Dieses Jahr" },
-];
 
 export function DashboardFilters({
   dateRange, setDateRange, district, setDistrict,
   serviceType, setServiceType, careLevel, setCareLevel, onReset,
 }: DashboardFiltersProps) {
+  const { t } = useLanguage();
   const hasFilters = dateRange !== "month" || district !== "all" || serviceType !== "all" || careLevel !== "Alle";
+
+  const dateRanges = [
+    { value: "today", label: t("filter.today") },
+    { value: "week", label: t("filter.thisWeek") },
+    { value: "month", label: t("filter.thisMonth") },
+    { value: "quarter", label: t("filter.thisQuarter") },
+    { value: "year", label: t("filter.thisYear") },
+  ];
 
   return (
     <div className="flex flex-wrap items-center gap-2 p-3 rounded-lg bg-card border">
@@ -42,18 +45,18 @@ export function DashboardFilters({
         </SelectContent>
       </Select>
       <Select value={district} onValueChange={setDistrict}>
-        <SelectTrigger className="w-[130px] h-8 text-xs"><SelectValue placeholder="Bezirk" /></SelectTrigger>
+        <SelectTrigger className="w-[130px] h-8 text-xs"><SelectValue placeholder={t("cg.district")} /></SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">Alle Bezirke</SelectItem>
+          <SelectItem value="all">{t("filter.allDistricts")}</SelectItem>
           {districts.map((d) => (
             <SelectItem key={d} value={d}>{d}</SelectItem>
           ))}
         </SelectContent>
       </Select>
       <Select value={serviceType} onValueChange={setServiceType}>
-        <SelectTrigger className="w-[140px] h-8 text-xs"><SelectValue placeholder="Leistungsart" /></SelectTrigger>
+        <SelectTrigger className="w-[140px] h-8 text-xs"><SelectValue placeholder={t("routes.serviceType")} /></SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">Alle Leistungen</SelectItem>
+          <SelectItem value="all">{t("filter.allServices")}</SelectItem>
           {serviceCategories.map((s) => (
             <SelectItem key={s} value={s}>{s}</SelectItem>
           ))}
@@ -69,7 +72,7 @@ export function DashboardFilters({
       </Select>
       {hasFilters && (
         <Button variant="ghost" size="sm" onClick={onReset} className="h-8 text-xs text-muted-foreground">
-          <X className="h-3 w-3 mr-1" /> Zurücksetzen
+          <X className="h-3 w-3 mr-1" /> {t("filter.reset")}
         </Button>
       )}
     </div>

@@ -14,16 +14,7 @@ import { Progress } from "@/components/ui/progress";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
-
-const statusBadge: Record<string, string> = {
-  active: "bg-success/10 text-success border-success/20",
-  inactive: "bg-muted text-muted-foreground border-border",
-  pending: "bg-warning/10 text-warning border-warning/20",
-  churned: "bg-destructive/10 text-destructive border-destructive/20",
-};
-const statusLabel: Record<string, string> = {
-  active: "Aktiv", inactive: "Inaktiv", pending: "Ausstehend", churned: "Abgewandert",
-};
+import { useLanguage } from "@/contexts/LanguageContext";
 
 function getRiskColor(risk: number) {
   if (risk > 60) return "text-destructive";
@@ -31,38 +22,46 @@ function getRiskColor(risk: number) {
   return "text-success";
 }
 
-function getSegment(c: Client): string {
-  if (c.status === "churned") return "Abgewandert";
-  if (c.churnRisk > 60) return "Abwanderungsgefahr";
-  if (c.visitFrequency >= 8) return "Hoch-Frequenz";
-  if (c.visitFrequency >= 4 && c.visitFrequency < 8) return "Mittel";
-  if (c.visitFrequency > 0 && c.visitFrequency < 4) return "Niedrig-Engagement";
-  if (c.seasonalServices.length > 0 && c.visitFrequency === 0) return "Saisonal";
-  return "Inaktiv";
+function getSegmentKey(c: Client): string {
+  if (c.status === "churned") return "segment.churned";
+  if (c.churnRisk > 60) return "segment.churnRisk";
+  if (c.visitFrequency >= 8) return "segment.highFrequency";
+  if (c.visitFrequency >= 4 && c.visitFrequency < 8) return "segment.medium";
+  if (c.visitFrequency > 0 && c.visitFrequency < 4) return "segment.lowEngagement";
+  if (c.seasonalServices.length > 0 && c.visitFrequency === 0) return "segment.seasonal";
+  return "segment.inactive";
 }
 
 export default function Clients() {
+  const { t } = useLanguage();
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Client | null>(null);
   const [segment, setSegment] = useState("all");
   const [tab, setTab] = useState("overview");
 
+  const statusBadge: Record<string, string> = {
+    active: "bg-success/10 text-success border-success/20",
+    inactive: "bg-muted text-muted-foreground border-border",
+    pending: "bg-warning/10 text-warning border-warning/20",
+    churned: "bg-destructive/10 text-destructive border-destructive/20",
+  };
+
   let filtered = clients.filter(
     (c) => c.name.toLowerCase().includes(search.toLowerCase()) || c.address.toLowerCase().includes(search.toLowerCase())
   );
   if (segment !== "all") {
-    filtered = filtered.filter((c) => getSegment(c) === segment);
+    filtered = filtered.filter((c) => getSegmentKey(c) === segment);
   }
 
-  const segments = [...new Set(clients.map(getSegment))];
+  const segmentKeys = [...new Set(clients.map(getSegmentKey))];
 
   return (
     <div className="space-y-4">
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
-          <TabsTrigger value="overview">Übersicht</TabsTrigger>
-          <TabsTrigger value="analytics">Klient-Analytik</TabsTrigger>
-          <TabsTrigger value="segments">Segmente</TabsTrigger>
+          <TabsTrigger value="overview">{t("clients.overview")}</TabsTrigger>
+          <TabsTrigger value="analytics">{t("clients.analytics")}</TabsTrigger>
+          <TabsTrigger value="segments">{t("clients.segments")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="mt-4 space-y-4">
@@ -70,33 +69,33 @@ export default function Clients() {
             <div className="flex gap-2 items-center">
               <div className="relative w-full sm:w-72">
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input placeholder="Klient suchen..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-8" />
+                <Input placeholder={t("clients.search")} value={search} onChange={(e) => setSearch(e.target.value)} className="pl-8" />
               </div>
               <Select value={segment} onValueChange={setSegment}>
-                <SelectTrigger className="w-[160px] h-9 text-xs"><SelectValue placeholder="Segment" /></SelectTrigger>
+                <SelectTrigger className="w-[160px] h-9 text-xs"><SelectValue placeholder={t("clients.segment")} /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Alle Segmente</SelectItem>
-                  {segments.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                  <SelectItem value="all">{t("clients.allSegments")}</SelectItem>
+                  {segmentKeys.map((s) => <SelectItem key={s} value={s}>{t(s)}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
             <Dialog>
               <DialogTrigger asChild>
-                <Button className="gradient-primary text-primary-foreground"><Plus className="h-4 w-4 mr-2" /> Klient hinzufügen</Button>
+                <Button className="gradient-primary text-primary-foreground"><Plus className="h-4 w-4 mr-2" /> {t("clients.addClient")}</Button>
               </DialogTrigger>
               <DialogContent>
-                <DialogHeader><DialogTitle>Neuen Klienten anlegen</DialogTitle></DialogHeader>
+                <DialogHeader><DialogTitle>{t("clients.createNew")}</DialogTitle></DialogHeader>
                 <div className="space-y-3 pt-2">
-                  <div><Label>Name</Label><Input placeholder="Vor- und Nachname" /></div>
-                  <div><Label>Adresse</Label><Input placeholder="Straße und Hausnummer" /></div>
-                  <div><Label>Bezirk</Label><Input placeholder="Bezirk" /></div>
-                  <div><Label>Telefon</Label><Input placeholder="+49..." /></div>
-                  <div><Label>Pflegebedarf</Label><Textarea placeholder="Beschreibung" /></div>
+                  <div><Label>{t("routes.name")}</Label><Input placeholder={t("clients.firstName")} /></div>
+                  <div><Label>{t("settings.address")}</Label><Input placeholder={t("clients.address")} /></div>
+                  <div><Label>{t("clients.district")}</Label><Input placeholder={t("clients.district")} /></div>
+                  <div><Label>{t("clients.phone")}</Label><Input placeholder="+49..." /></div>
+                  <div><Label>{t("clients.careNeeds")}</Label><Textarea placeholder={t("clients.description")} /></div>
                   <div className="grid grid-cols-2 gap-3">
-                    <div><Label>Besuchsdauer (Min.)</Label><Input type="number" placeholder="45" /></div>
-                    <div><Label>Pflegegrad</Label><Input placeholder="Pflegegrad 1-5" /></div>
+                    <div><Label>{t("clients.visitDuration")}</Label><Input type="number" placeholder="45" /></div>
+                    <div><Label>{t("clients.careLevel")}</Label><Input placeholder="Pflegegrad 1-5" /></div>
                   </div>
-                  <Button className="w-full gradient-primary text-primary-foreground">Speichern</Button>
+                  <Button className="w-full gradient-primary text-primary-foreground">{t("clients.save")}</Button>
                 </div>
               </DialogContent>
             </Dialog>
@@ -111,9 +110,9 @@ export default function Clients() {
                       <CardTitle className="text-base">{client.name}</CardTitle>
                       <p className="text-[10px] text-muted-foreground">{client.careLevel} · {client.district}</p>
                     </div>
-                    <div className="flex items-center gap-1.5">
-                      <Badge variant="outline" className={statusBadge[client.status]}>{statusLabel[client.status]}</Badge>
-                    </div>
+                    <Badge variant="outline" className={statusBadge[client.status]}>
+                      {t(`status.${client.status}`)}
+                    </Badge>
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-2 text-sm">
@@ -121,11 +120,11 @@ export default function Clients() {
                   <div className="flex items-center gap-2 text-muted-foreground"><Phone className="h-3.5 w-3.5 shrink-0" />{client.phone}</div>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 text-muted-foreground"><User className="h-3.5 w-3.5 shrink-0" />{client.assignedCaregiver}</div>
-                    <span className={`text-xs font-semibold ${getRiskColor(client.churnRisk)}`}>{client.churnRisk}% Risiko</span>
+                    <span className={`text-xs font-semibold ${getRiskColor(client.churnRisk)}`}>{client.churnRisk}% {t("clients.risk")}</span>
                   </div>
                   <div className="pt-1 border-t">
                     <div className="flex justify-between text-xs text-muted-foreground mb-1">
-                      <span>Budget</span>
+                      <span>{t("clients.budget")}</span>
                       <span>€{client.usedBudget.toLocaleString()} / €{client.approvedBudget.toLocaleString()}</span>
                     </div>
                     <Progress value={client.approvedBudget > 0 ? (client.usedBudget / client.approvedBudget) * 100 : 0} className="h-1.5" />
@@ -143,41 +142,39 @@ export default function Clients() {
         </TabsContent>
 
         <TabsContent value="analytics" className="mt-4 space-y-4">
-          {/* KPI summary */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <Card className="p-4">
-              <div className="flex items-center gap-2 mb-1"><Heart className="h-4 w-4 text-primary" /><span className="text-xs text-muted-foreground">Ø Zufriedenheit</span></div>
+              <div className="flex items-center gap-2 mb-1"><Heart className="h-4 w-4 text-primary" /><span className="text-xs text-muted-foreground">{t("clients.avgSatisfaction")}</span></div>
               <p className="text-xl font-bold">{(clients.reduce((s, c) => s + c.satisfactionScore, 0) / clients.length).toFixed(1)}</p>
             </Card>
             <Card className="p-4">
-              <div className="flex items-center gap-2 mb-1"><BarChart3 className="h-4 w-4 text-info" /><span className="text-xs text-muted-foreground">Ø Besuche/Klient</span></div>
+              <div className="flex items-center gap-2 mb-1"><BarChart3 className="h-4 w-4 text-info" /><span className="text-xs text-muted-foreground">{t("clients.avgVisitsPerClient")}</span></div>
               <p className="text-xl font-bold">{Math.round(clients.reduce((s, c) => s + c.totalVisits, 0) / clients.length)}</p>
             </Card>
             <Card className="p-4">
-              <div className="flex items-center gap-2 mb-1"><Wallet className="h-4 w-4 text-success" /><span className="text-xs text-muted-foreground">Gesamt genutzt</span></div>
+              <div className="flex items-center gap-2 mb-1"><Wallet className="h-4 w-4 text-success" /><span className="text-xs text-muted-foreground">{t("clients.totalUsed")}</span></div>
               <p className="text-xl font-bold">€{(clients.reduce((s, c) => s + c.usedBudget, 0) / 1000).toFixed(0)}k</p>
             </Card>
             <Card className="p-4">
-              <div className="flex items-center gap-2 mb-1"><AlertTriangle className="h-4 w-4 text-warning" /><span className="text-xs text-muted-foreground">Risiko-Klienten</span></div>
+              <div className="flex items-center gap-2 mb-1"><AlertTriangle className="h-4 w-4 text-warning" /><span className="text-xs text-muted-foreground">{t("clients.riskClients")}</span></div>
               <p className="text-xl font-bold">{clients.filter((c) => c.churnRisk > 30 && c.status === "active").length}</p>
             </Card>
           </div>
 
-          {/* Table */}
           <Card>
             <CardContent className="p-0">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Klient</TableHead>
-                    <TableHead>Bezirk</TableHead>
-                    <TableHead>Pflegegrad</TableHead>
-                    <TableHead className="text-right">Besuche</TableHead>
-                    <TableHead className="text-right">Freq./Mo.</TableHead>
-                    <TableHead className="text-right">Zufriedenheit</TableHead>
-                    <TableHead className="text-right">Budget genutzt</TableHead>
-                    <TableHead className="text-right">Risiko</TableHead>
-                    <TableHead>Segment</TableHead>
+                    <TableHead>{t("churn.client")}</TableHead>
+                    <TableHead>{t("churn.district")}</TableHead>
+                    <TableHead>{t("churn.careLevel")}</TableHead>
+                    <TableHead className="text-right">{t("clients.visits")}</TableHead>
+                    <TableHead className="text-right">{t("clients.freqPerMonth")}</TableHead>
+                    <TableHead className="text-right">{t("clients.satisfactionScore")}</TableHead>
+                    <TableHead className="text-right">{t("clients.budgetUsed")}</TableHead>
+                    <TableHead className="text-right">{t("churn.risk")}</TableHead>
+                    <TableHead>{t("clients.segment")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -191,7 +188,7 @@ export default function Clients() {
                       <TableCell className="text-right">{c.satisfactionScore}</TableCell>
                       <TableCell className="text-right">{c.approvedBudget > 0 ? `${Math.round((c.usedBudget / c.approvedBudget) * 100)}%` : "–"}</TableCell>
                       <TableCell className={`text-right font-semibold ${getRiskColor(c.churnRisk)}`}>{c.churnRisk}%</TableCell>
-                      <TableCell><Badge variant="secondary" className="text-[10px]">{getSegment(c)}</Badge></TableCell>
+                      <TableCell><Badge variant="secondary" className="text-[10px]">{t(getSegmentKey(c))}</Badge></TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -202,13 +199,13 @@ export default function Clients() {
 
         <TabsContent value="segments" className="mt-4 space-y-4">
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            {segments.map((s) => {
-              const count = clients.filter((c) => getSegment(c) === s).length;
+            {segmentKeys.map((s) => {
+              const count = clients.filter((c) => getSegmentKey(c) === s).length;
               return (
                 <Card key={s} className="p-4 cursor-pointer hover:shadow-md transition-shadow" onClick={() => { setSegment(s); setTab("overview"); }}>
-                  <p className="text-xs text-muted-foreground mb-1">{s}</p>
+                  <p className="text-xs text-muted-foreground mb-1">{t(s)}</p>
                   <p className="text-2xl font-bold">{count}</p>
-                  <p className="text-[10px] text-muted-foreground">Klienten</p>
+                  <p className="text-[10px] text-muted-foreground">{t("cg.clients")}</p>
                 </Card>
               );
             })}
@@ -216,53 +213,52 @@ export default function Clients() {
         </TabsContent>
       </Tabs>
 
-      {/* Client Detail Dialog */}
       {selected && (
         <Dialog open={!!selected} onOpenChange={() => setSelected(null)}>
           <DialogContent className="max-w-lg">
             <DialogHeader>
               <DialogTitle className="flex items-center justify-between">
                 {selected.name}
-                <Badge variant="outline" className={statusBadge[selected.status]}>{statusLabel[selected.status]}</Badge>
+                <Badge variant="outline" className={statusBadge[selected.status]}>{t(`status.${selected.status}`)}</Badge>
               </DialogTitle>
             </DialogHeader>
             <div className="space-y-3 text-sm">
               <div className="grid grid-cols-2 gap-3">
-                <div><p className="text-muted-foreground text-xs">Bezirk</p><p className="font-medium">{selected.district}</p></div>
-                <div><p className="text-muted-foreground text-xs">Pflegegrad</p><p className="font-medium">{selected.careLevel}</p></div>
-                <div><p className="text-muted-foreground text-xs">Erster Besuch</p><p className="font-medium">{selected.firstServiceDate}</p></div>
-                <div><p className="text-muted-foreground text-xs">Letzter Besuch</p><p className="font-medium">{selected.lastServiceDate}</p></div>
-                <div><p className="text-muted-foreground text-xs">Besuche gesamt</p><p className="font-medium">{selected.totalVisits}</p></div>
-                <div><p className="text-muted-foreground text-xs">Frequenz/Monat</p><p className="font-medium">{selected.visitFrequency}</p></div>
-                <div><p className="text-muted-foreground text-xs">Zufriedenheit</p><p className="font-medium">{selected.satisfactionScore} / 5</p></div>
-                <div><p className="text-muted-foreground text-xs">Churn-Risiko</p><p className={`font-semibold ${getRiskColor(selected.churnRisk)}`}>{selected.churnRisk}%</p></div>
+                <div><p className="text-muted-foreground text-xs">{t("clients.district")}</p><p className="font-medium">{selected.district}</p></div>
+                <div><p className="text-muted-foreground text-xs">{t("clients.careLevel")}</p><p className="font-medium">{selected.careLevel}</p></div>
+                <div><p className="text-muted-foreground text-xs">{t("clients.firstVisit")}</p><p className="font-medium">{selected.firstServiceDate}</p></div>
+                <div><p className="text-muted-foreground text-xs">{t("clients.lastVisit")}</p><p className="font-medium">{selected.lastServiceDate}</p></div>
+                <div><p className="text-muted-foreground text-xs">{t("clients.totalVisits")}</p><p className="font-medium">{selected.totalVisits}</p></div>
+                <div><p className="text-muted-foreground text-xs">{t("clients.freqMonth")}</p><p className="font-medium">{selected.visitFrequency}</p></div>
+                <div><p className="text-muted-foreground text-xs">{t("clients.satisfactionScore")}</p><p className="font-medium">{selected.satisfactionScore} / 5</p></div>
+                <div><p className="text-muted-foreground text-xs">{t("clients.churnRisk")}</p><p className={`font-semibold ${getRiskColor(selected.churnRisk)}`}>{selected.churnRisk}%</p></div>
               </div>
               <div>
-                <p className="text-muted-foreground text-xs mb-1">Budget</p>
+                <p className="text-muted-foreground text-xs mb-1">{t("clients.budget")}</p>
                 <div className="flex justify-between text-xs mb-1">
-                  <span>€{selected.usedBudget.toLocaleString()} genutzt</span>
-                  <span>€{selected.approvedBudget.toLocaleString()} bewilligt</span>
+                  <span>€{selected.usedBudget.toLocaleString()} {t("kpi.used")}</span>
+                  <span>€{selected.approvedBudget.toLocaleString()} {t("clients.approved")}</span>
                 </div>
                 <Progress value={selected.approvedBudget > 0 ? (selected.usedBudget / selected.approvedBudget) * 100 : 0} className="h-2" />
-                {selected.rejectedAmount > 0 && <p className="text-xs text-destructive mt-1">€{selected.rejectedAmount} abgelehnt</p>}
+                {selected.rejectedAmount > 0 && <p className="text-xs text-destructive mt-1">€{selected.rejectedAmount} {t("clients.rejectedAmount")}</p>}
               </div>
               <div>
-                <p className="text-muted-foreground text-xs mb-1">Leistungen</p>
+                <p className="text-muted-foreground text-xs mb-1">{t("clients.services")}</p>
                 <div className="flex flex-wrap gap-1">{selected.servicesUsed.map((s) => <Badge key={s} variant="secondary" className="text-xs">{s}</Badge>)}</div>
               </div>
               <div>
-                <p className="text-muted-foreground text-xs">Empfehlung</p>
+                <p className="text-muted-foreground text-xs">{t("clients.referral")}</p>
                 <p className="font-medium">{selected.referralSource}{selected.isReferred ? " ✓" : ""}</p>
               </div>
               {selected.churnReason && (
                 <div>
-                  <p className="text-muted-foreground text-xs">Abwanderungsgrund</p>
+                  <p className="text-muted-foreground text-xs">{t("clients.churnReason")}</p>
                   <p className="font-medium text-destructive">{selected.churnReason}</p>
                 </div>
               )}
               <div className="flex gap-2 pt-2">
-                <Button variant="outline" className="flex-1">Bearbeiten</Button>
-                <Button className="flex-1 gradient-primary text-primary-foreground">Besuch planen</Button>
+                <Button variant="outline" className="flex-1">{t("clients.edit")}</Button>
+                <Button className="flex-1 gradient-primary text-primary-foreground">{t("clients.scheduleVisit")}</Button>
               </div>
             </div>
           </DialogContent>

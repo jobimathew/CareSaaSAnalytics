@@ -12,18 +12,10 @@ import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line,
   PieChart, Pie, Cell, Legend, AreaChart, Area,
 } from "recharts";
-
-const statusColors: Record<string, string> = {
-  completed: "bg-success/10 text-success border-success/20",
-  "in-progress": "bg-info/10 text-info border-info/20",
-  scheduled: "bg-muted text-muted-foreground border-border",
-  missed: "bg-destructive/10 text-destructive border-destructive/20",
-};
-const statusLabels: Record<string, string> = {
-  completed: "Erledigt", "in-progress": "Aktiv", scheduled: "Geplant", missed: "Verpasst",
-};
+import { useLanguage } from "@/contexts/LanguageContext";
 
 export default function Dashboard() {
+  const { t } = useLanguage();
   const [dateRange, setDateRange] = useState("month");
   const [district, setDistrict] = useState("all");
   const [serviceType, setServiceType] = useState("all");
@@ -48,6 +40,13 @@ export default function Dashboard() {
   const atRiskClients = clients.filter((c) => c.churnRisk > 30 && c.status === "active");
   const contactThisMonth = seasonalPredictions.filter((p) => p.predictedMonth.includes("März") || p.predictedMonth.includes("April")).length;
 
+  const statusColors: Record<string, string> = {
+    completed: "bg-success/10 text-success border-success/20",
+    "in-progress": "bg-info/10 text-info border-info/20",
+    scheduled: "bg-muted text-muted-foreground border-border",
+    missed: "bg-destructive/10 text-destructive border-destructive/20",
+  };
+
   return (
     <div className="space-y-5">
       <DashboardFilters
@@ -58,32 +57,28 @@ export default function Dashboard() {
         onReset={resetFilters}
       />
 
-      {/* KPI Row 1 – Clients & Retention */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <KpiCard title="Aktive Klienten" value={activeClients} subtitle="gesamt" icon={Users} variant="primary" />
-        <KpiCard title="Besuche Heute" value={todayVisits.length} subtitle={`${completedToday} erledigt`} icon={CalendarClock} trend={{ value: "+12%", positive: true }} />
-        <KpiCard title="Retentionsrate" value={`${retentionRate}%`} subtitle="Kundenbindung" icon={Heart} trend={{ value: "+3%", positive: true }} />
-        <KpiCard title="Ø Lebensdauer" value={`${avgLifetime} Mo.`} subtitle="pro Klient" icon={Clock} />
-        <KpiCard title="Empfehlungsrate" value={`${referralRate}%`} subtitle="durch Empfehlung" icon={RefreshCw} variant="success" />
-        <KpiCard title="CAC" value="€280" subtitle="Akquisekosten" icon={Target} />
+        <KpiCard title={t("kpi.activeClients")} value={activeClients} subtitle={t("kpi.total")} icon={Users} variant="primary" />
+        <KpiCard title={t("kpi.visitsToday")} value={todayVisits.length} subtitle={`${completedToday} ${t("kpi.completed")}`} icon={CalendarClock} trend={{ value: "+12%", positive: true }} />
+        <KpiCard title={t("kpi.retentionRate")} value={`${retentionRate}%`} subtitle={t("kpi.customerRetention")} icon={Heart} trend={{ value: "+3%", positive: true }} />
+        <KpiCard title={t("kpi.avgLifetime")} value={`${avgLifetime} ${t("kpi.mo")}`} subtitle={t("kpi.perClient")} icon={Clock} />
+        <KpiCard title={t("kpi.referralRate")} value={`${referralRate}%`} subtitle={t("kpi.byReferral")} icon={RefreshCw} variant="success" />
+        <KpiCard title={t("kpi.cac")} value="€280" subtitle={t("kpi.acquisitionCost")} icon={Target} />
       </div>
 
-      {/* KPI Row 2 – Operations */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        <KpiCard title="Pflegekräfte aktiv" value={`${onDuty}/${caregivers.length}`} subtitle="im Dienst" icon={UserCheck} variant="success" />
-        <KpiCard title="Ø Reisezeit" value="14 min" subtitle="zwischen Besuchen" icon={MapPin} trend={{ value: "-8%", positive: true }} />
-        <KpiCard title="Pünktlichkeit" value="92%" subtitle="innerhalb 5 min" icon={CheckCircle} variant="warning" />
-        <KpiCard title="Bewilligtes Budget" value={`€${(totalBudgetApproved / 1000).toFixed(0)}k`} subtitle={`€${(totalBudgetUsed / 1000).toFixed(0)}k genutzt`} icon={Wallet} />
-        <KpiCard title="Abgelehnt" value={`€${(totalRejected / 1000).toFixed(1)}k`} subtitle="nicht erstattungsfähig" icon={AlertTriangle} variant="info" />
+        <KpiCard title={t("kpi.activeCaregivers")} value={`${onDuty}/${caregivers.length}`} subtitle={t("kpi.onDuty")} icon={UserCheck} variant="success" />
+        <KpiCard title={t("kpi.avgTravelTime")} value="14 min" subtitle={t("kpi.betweenVisits")} icon={MapPin} trend={{ value: "-8%", positive: true }} />
+        <KpiCard title={t("kpi.punctuality")} value="92%" subtitle={t("kpi.within5min")} icon={CheckCircle} variant="warning" />
+        <KpiCard title={t("kpi.approvedBudget")} value={`€${(totalBudgetApproved / 1000).toFixed(0)}k`} subtitle={`€${(totalBudgetUsed / 1000).toFixed(0)}k ${t("kpi.used")}`} icon={Wallet} />
+        <KpiCard title={t("kpi.rejected")} value={`€${(totalRejected / 1000).toFixed(1)}k`} subtitle={t("kpi.nonReimbursable")} icon={AlertTriangle} variant="info" />
       </div>
 
-      {/* Dashboard Widgets */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Service Usage Trend */}
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
-              <BarChart3 className="h-4 w-4 text-primary" /> Leistungsnutzung nach Monat
+              <BarChart3 className="h-4 w-4 text-primary" /> {t("widget.serviceUsageByMonth")}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -93,22 +88,21 @@ export default function Dashboard() {
                   <XAxis dataKey="month" tick={{ fontSize: 11 }} />
                   <YAxis tick={{ fontSize: 11 }} />
                   <Tooltip />
-                  <Area type="monotone" dataKey="koerperpflege" name="Körperpflege" stackId="1" fill="hsl(185, 65%, 36%)" stroke="hsl(185, 65%, 36%)" fillOpacity={0.6} />
-                  <Area type="monotone" dataKey="hausarbeit" name="Hausarbeit" stackId="1" fill="hsl(205, 80%, 50%)" stroke="hsl(205, 80%, 50%)" fillOpacity={0.5} />
-                  <Area type="monotone" dataKey="gesellschaft" name="Gesellschaft" stackId="1" fill="hsl(38, 92%, 50%)" stroke="hsl(38, 92%, 50%)" fillOpacity={0.5} />
-                  <Area type="monotone" dataKey="kochen" name="Kochen" stackId="1" fill="hsl(152, 60%, 40%)" stroke="hsl(152, 60%, 40%)" fillOpacity={0.4} />
-                  <Area type="monotone" dataKey="besorgungen" name="Besorgungen" stackId="1" fill="hsl(25, 85%, 55%)" stroke="hsl(25, 85%, 55%)" fillOpacity={0.4} />
-                  <Area type="monotone" dataKey="mobilitaet" name="Mobilität" stackId="1" fill="hsl(270, 60%, 55%)" stroke="hsl(270, 60%, 55%)" fillOpacity={0.4} />
+                  <Area type="monotone" dataKey="koerperpflege" name={t("chart.bodyCare")} stackId="1" fill="hsl(185, 65%, 36%)" stroke="hsl(185, 65%, 36%)" fillOpacity={0.6} />
+                  <Area type="monotone" dataKey="hausarbeit" name={t("chart.housework")} stackId="1" fill="hsl(205, 80%, 50%)" stroke="hsl(205, 80%, 50%)" fillOpacity={0.5} />
+                  <Area type="monotone" dataKey="gesellschaft" name={t("chart.companionship")} stackId="1" fill="hsl(38, 92%, 50%)" stroke="hsl(38, 92%, 50%)" fillOpacity={0.5} />
+                  <Area type="monotone" dataKey="kochen" name={t("chart.cooking")} stackId="1" fill="hsl(152, 60%, 40%)" stroke="hsl(152, 60%, 40%)" fillOpacity={0.4} />
+                  <Area type="monotone" dataKey="besorgungen" name={t("chart.errands")} stackId="1" fill="hsl(25, 85%, 55%)" stroke="hsl(25, 85%, 55%)" fillOpacity={0.4} />
+                  <Area type="monotone" dataKey="mobilitaet" name={t("chart.mobility")} stackId="1" fill="hsl(270, 60%, 55%)" stroke="hsl(270, 60%, 55%)" fillOpacity={0.4} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
           </CardContent>
         </Card>
 
-        {/* Clients by Care Level */}
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-semibold">Klienten nach Pflegegrad</CardTitle>
+            <CardTitle className="text-sm font-semibold">{t("widget.clientsByCareLevel")}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="h-56">
@@ -125,10 +119,9 @@ export default function Dashboard() {
           </CardContent>
         </Card>
 
-        {/* Funding Utilization */}
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-semibold">Finanzierungsauslastung</CardTitle>
+            <CardTitle className="text-sm font-semibold">{t("widget.fundingUtilization")}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="h-56">
@@ -137,19 +130,18 @@ export default function Dashboard() {
                   <XAxis dataKey="month" tick={{ fontSize: 11 }} />
                   <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `€${v / 1000}k`} />
                   <Tooltip formatter={(v: number) => `€${v.toLocaleString()}`} />
-                  <Bar dataKey="used" name="Genutzt" fill="hsl(185, 65%, 36%)" radius={[2, 2, 0, 0]} stackId="a" />
-                  <Bar dataKey="rejected" name="Abgelehnt" fill="hsl(0, 72%, 51%)" radius={[2, 2, 0, 0]} stackId="a" />
-                  <Bar dataKey="remaining" name="Verbleibend" fill="hsl(215, 20%, 90%)" radius={[2, 2, 0, 0]} stackId="a" />
+                  <Bar dataKey="used" name={t("chart.used")} fill="hsl(185, 65%, 36%)" radius={[2, 2, 0, 0]} stackId="a" />
+                  <Bar dataKey="rejected" name={t("chart.rejected")} fill="hsl(0, 72%, 51%)" radius={[2, 2, 0, 0]} stackId="a" />
+                  <Bar dataKey="remaining" name={t("chart.remaining")} fill="hsl(215, 20%, 90%)" radius={[2, 2, 0, 0]} stackId="a" />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           </CardContent>
         </Card>
 
-        {/* District Penetration */}
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-semibold">Bezirksdurchdringung</CardTitle>
+            <CardTitle className="text-sm font-semibold">{t("widget.districtPenetration")}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
@@ -168,11 +160,10 @@ export default function Dashboard() {
           </CardContent>
         </Card>
 
-        {/* Churn Risk Summary */}
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 text-warning" /> Abwanderungsrisiko
+              <AlertTriangle className="h-4 w-4 text-warning" /> {t("widget.churnRisk")}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
@@ -186,25 +177,24 @@ export default function Dashboard() {
                   c.churnRisk > 60 ? "bg-destructive/10 text-destructive border-destructive/20" :
                   "bg-warning/10 text-warning border-warning/20"
                 }>
-                  {c.churnRisk}% Risiko
+                  {c.churnRisk}% {t("widget.risk")}
                 </Badge>
               </div>
             ))}
-            {atRiskClients.length === 0 && <p className="text-sm text-muted-foreground">Keine Risiko-Klienten</p>}
+            {atRiskClients.length === 0 && <p className="text-sm text-muted-foreground">{t("widget.noRiskClients")}</p>}
           </CardContent>
         </Card>
 
-        {/* Seasonal Forecast Summary */}
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-success" /> Saisonale Prognose
+              <TrendingUp className="h-4 w-4 text-success" /> {t("widget.seasonalForecast")}
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-center py-3 mb-3 rounded-lg bg-success/5 border border-success/20">
               <p className="text-2xl font-bold text-success">{contactThisMonth}</p>
-              <p className="text-xs text-muted-foreground">Klienten kontaktieren (Mär/Apr)</p>
+              <p className="text-xs text-muted-foreground">{t("widget.contactMarApr")}</p>
             </div>
             <div className="space-y-2">
               {seasonalPredictions.slice(0, 3).map((p, i) => (
@@ -223,11 +213,10 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      {/* Today's visits & caregiver status */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-semibold">Heutige Besuche</CardTitle>
+            <CardTitle className="text-sm font-semibold">{t("widget.todaysVisits")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
             {todayVisits.slice(0, 6).map((visit) => (
@@ -240,7 +229,7 @@ export default function Dashboard() {
                   </div>
                 </div>
                 <Badge variant="outline" className={statusColors[visit.status]}>
-                  {statusLabels[visit.status]}
+                  {t(`status.${visit.status === "in-progress" ? "inProgress" : visit.status}`)}
                 </Badge>
               </div>
             ))}
@@ -249,7 +238,7 @@ export default function Dashboard() {
 
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-semibold">Pflegekräfte Status</CardTitle>
+            <CardTitle className="text-sm font-semibold">{t("widget.caregiverStatus")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
             {caregivers.map((cg) => (
@@ -260,7 +249,7 @@ export default function Dashboard() {
                   </div>
                   <div>
                     <p className="text-sm font-medium">{cg.name}</p>
-                    <p className="text-xs text-muted-foreground">{cg.specialization} · {cg.assignedClients} Klienten</p>
+                    <p className="text-xs text-muted-foreground">{cg.specialization} · {cg.assignedClients} {t("cg.clients")}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -272,7 +261,7 @@ export default function Dashboard() {
                     cg.status === "available" ? "bg-info/10 text-info border-info/20" :
                     "bg-muted text-muted-foreground border-border"
                   }>
-                    {cg.status === "on-duty" ? "Im Dienst" : cg.status === "available" ? "Verfügbar" : "Frei"}
+                    {t(`status.${cg.status === "on-duty" ? "onDuty" : cg.status === "available" ? "available" : "offDuty"}`)}
                   </Badge>
                 </div>
               </div>

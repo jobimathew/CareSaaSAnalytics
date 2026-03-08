@@ -1,62 +1,48 @@
 import {
-  LayoutDashboard,
-  Users,
-  UserCheck,
-  CalendarClock,
-  MapPin,
-  BarChart3,
-  FileText,
-  Settings,
-  Heart,
-  UserX,
-  Sprout,
+  LayoutDashboard, Users, UserCheck, CalendarClock, MapPin,
+  BarChart3, FileText, Settings, Heart, UserX, Sprout,
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation } from "react-router-dom";
 import {
-  Sidebar,
-  SidebarContent,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarHeader,
-  SidebarFooter,
-  useSidebar,
+  Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent,
+  SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem,
+  SidebarHeader, SidebarFooter, useSidebar,
 } from "@/components/ui/sidebar";
-
-const mainNav = [
-  { title: "Dashboard", url: "/", icon: LayoutDashboard },
-  { title: "Klienten", url: "/clients", icon: Users },
-  { title: "Pflegekräfte", url: "/caregivers", icon: UserCheck },
-  { title: "Besuche", url: "/visits", icon: CalendarClock },
-  { title: "Routen", url: "/routes", icon: MapPin },
-];
-
-const analyticsNav = [
-  { title: "Analytik", url: "/analytics", icon: BarChart3 },
-  { title: "Abwanderung", url: "/churn", icon: UserX },
-  { title: "Prognosen", url: "/forecasting", icon: Sprout },
-  { title: "Berichte", url: "/reports", icon: FileText },
-];
-
-const bottomNav = [
-  { title: "Einstellungen", url: "/settings", icon: Settings },
-];
+import { useLanguage } from "@/contexts/LanguageContext";
 
 export function AppSidebar() {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
   const location = useLocation();
+  const { t } = useLanguage();
+
   const isActive = (path: string) =>
     path === "/" ? location.pathname === "/" : location.pathname.startsWith(path);
 
+  const mainNav = [
+    { titleKey: "nav.dashboard", url: "/", icon: LayoutDashboard },
+    { titleKey: "nav.clients", url: "/clients", icon: Users },
+    { titleKey: "nav.caregivers", url: "/caregivers", icon: UserCheck },
+    { titleKey: "nav.visits", url: "/visits", icon: CalendarClock },
+    { titleKey: "nav.routes", url: "/routes", icon: MapPin },
+  ];
+
+  const analyticsNav = [
+    { titleKey: "nav.analytics", url: "/analytics", icon: BarChart3 },
+    { titleKey: "nav.churn", url: "/churn", icon: UserX },
+    { titleKey: "nav.forecasting", url: "/forecasting", icon: Sprout },
+    { titleKey: "nav.reports", url: "/reports", icon: FileText },
+  ];
+
+  const bottomNav = [
+    { titleKey: "nav.settings", url: "/settings", icon: Settings },
+  ];
+
   const renderNavItems = (items: typeof mainNav) =>
     items.map((item) => (
-      <SidebarMenuItem key={item.title}>
-        <SidebarMenuButton asChild isActive={isActive(item.url)} tooltip={item.title}>
+      <SidebarMenuItem key={item.titleKey}>
+        <SidebarMenuButton asChild isActive={isActive(item.url)} tooltip={t(item.titleKey)}>
           <NavLink
             to={item.url}
             end={item.url === "/"}
@@ -64,7 +50,7 @@ export function AppSidebar() {
             activeClassName="bg-sidebar-accent text-sidebar-primary font-semibold"
           >
             <item.icon className="h-[18px] w-[18px] shrink-0" />
-            {!collapsed && <span className="text-sm">{item.title}</span>}
+            {!collapsed && <span className="text-sm">{t(item.titleKey)}</span>}
           </NavLink>
         </SidebarMenuButton>
       </SidebarMenuItem>
@@ -94,7 +80,7 @@ export function AppSidebar() {
         </SidebarGroup>
 
         <SidebarGroup>
-          {!collapsed && <SidebarGroupLabel className="text-sidebar-muted text-[10px] uppercase tracking-widest px-3">Analyse</SidebarGroupLabel>}
+          {!collapsed && <SidebarGroupLabel className="text-sidebar-muted text-[10px] uppercase tracking-widest px-3">{t("nav.analysis")}</SidebarGroupLabel>}
           <SidebarGroupContent>
             <SidebarMenu>{renderNavItems(analyticsNav)}</SidebarMenu>
           </SidebarGroupContent>
