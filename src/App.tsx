@@ -10,6 +10,8 @@ import Caregivers from "./pages/Caregivers";
 import Visits from "./pages/Visits";
 import RoutesPage from "./pages/Routes";
 import Analytics from "./pages/Analytics";
+import Churn from "./pages/Churn";
+import Forecasting from "./pages/Forecasting";
 import Reports from "./pages/Reports";
 import SettingsPage from "./pages/Settings";
 import NotFound from "./pages/NotFound";
@@ -30,6 +32,8 @@ const App = () => (
             <Route path="/visits" element={<Visits />} />
             <Route path="/routes" element={<RoutesPage />} />
             <Route path="/analytics" element={<Analytics />} />
+            <Route path="/churn" element={<Churn />} />
+            <Route path="/forecasting" element={<Forecasting />} />
             <Route path="/reports" element={<Reports />} />
             <Route path="/settings" element={<SettingsPage />} />
           </Route>

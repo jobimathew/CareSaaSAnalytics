@@ -4,6 +4,17 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Shield, Users, Lock } from "lucide-react";
+
+const roles = [
+  { id: "admin", label: "Administrator", description: "Vollzugriff auf alle Module", active: true },
+  { id: "coordinator", label: "Pflegekoordinator", description: "Klienten, Besuche, Routen", active: false },
+  { id: "caregiver", label: "Pflegekraft", description: "Eigene Besuche und Route", active: false },
+  { id: "finance", label: "Finanzen / Abrechnung", description: "Berichte und Finanzierung", active: false },
+  { id: "support", label: "Kundenservice / Intake", description: "Anfragen und Klientenanlage", active: false },
+];
 
 export default function SettingsPage() {
   return (
@@ -21,6 +32,48 @@ export default function SettingsPage() {
         </CardContent>
       </Card>
 
+      {/* Role Management */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base flex items-center gap-2"><Shield className="h-4 w-4 text-primary" /> Rollenverwaltung</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div>
+            <Label>Aktuelle Rolle</Label>
+            <Select defaultValue="admin">
+              <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {roles.map((r) => (
+                  <SelectItem key={r.id} value={r.id} disabled={!r.active}>
+                    {r.label} {!r.active && "(bald verfügbar)"}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <Separator />
+          <div className="space-y-3">
+            <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Verfügbare Rollen</p>
+            {roles.map((r) => (
+              <div key={r.id} className="flex items-center justify-between rounded-lg border p-3">
+                <div className="flex items-center gap-3">
+                  <div className={`p-1.5 rounded ${r.active ? "bg-primary/10" : "bg-muted"}`}>
+                    {r.active ? <Users className="h-4 w-4 text-primary" /> : <Lock className="h-4 w-4 text-muted-foreground" />}
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium">{r.label}</p>
+                    <p className="text-xs text-muted-foreground">{r.description}</p>
+                  </div>
+                </div>
+                <Badge variant={r.active ? "default" : "secondary"} className={r.active ? "gradient-primary text-primary-foreground" : "text-xs"}>
+                  {r.active ? "Aktiv" : "Geplant"}
+                </Badge>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Benachrichtigungen</CardTitle>
@@ -33,6 +86,16 @@ export default function SettingsPage() {
           <Separator />
           <div className="flex items-center justify-between">
             <div><p className="text-sm font-medium">Verspätungswarnungen</p><p className="text-xs text-muted-foreground">Bei mehr als 10 min Verspätung</p></div>
+            <Switch defaultChecked />
+          </div>
+          <Separator />
+          <div className="flex items-center justify-between">
+            <div><p className="text-sm font-medium">Churn-Warnungen</p><p className="text-xs text-muted-foreground">Bei Risiko-Klienten über 50%</p></div>
+            <Switch defaultChecked />
+          </div>
+          <Separator />
+          <div className="flex items-center justify-between">
+            <div><p className="text-sm font-medium">Saisonale Empfehlungen</p><p className="text-xs text-muted-foreground">Monatliche Kontaktvorschläge</p></div>
             <Switch defaultChecked />
           </div>
           <Separator />
