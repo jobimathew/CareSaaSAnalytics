@@ -367,11 +367,7 @@ export default function Analytics() {
                     <TrendingUp className="h-4 w-4 text-success" />
                     {t("analytics.demographicForecast")}
                   </CardTitle>
-                  <MethodologyTooltip
-                    title="Demand Forecast"
-                    formula="0.50 × recent_trend + 0.30 × seasonal_pattern + 0.20 × demographic_pressure"
-                    description="Forecast incorporates recent service trends, seasonal patterns, and demographic pressure (senior % of population)."
-                  />
+                  <MethodologyTooltip text="Demand Forecast = 0.50 × recent_trend + 0.30 × seasonal_pattern + 0.20 × demographic_pressure. Forecast incorporates recent service trends, seasonal patterns, and demographic pressure (senior % of population)." />
                 </div>
               </CardHeader>
               <CardContent>
