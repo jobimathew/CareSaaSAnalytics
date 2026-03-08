@@ -1,21 +1,20 @@
-import { useState } from "react";
-import { caregivers, type Caregiver } from "@/data/mockData";
+import { useState, useMemo } from "react";
+import { caregivers, districts, serviceCategories, type Caregiver } from "@/data/mockData";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   Phone, Mail, Clock, Users, Plus, Trophy, AlertTriangle, MapPin,
-  CheckCircle, Star, TrendingUp, BarChart3, Target,
+  CheckCircle, Star, TrendingUp, BarChart3, Target, Filter, X,
 } from "lucide-react";
 import {
-  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, RadarChart,
-  PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, LineChart, Line,
+  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
+  LineChart, Line,
 } from "recharts";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -25,7 +24,7 @@ const statusBadge: Record<string, string> = {
   "off-duty": "bg-muted text-muted-foreground border-border",
 };
 
-function getRiskBadges(cg: Caregiver) {
+function getRiskBadges(cg: Caregiver, t: (k: string) => string) {
   return cg.riskFlags.map((f) => (
     <Badge key={f} variant="outline" className="bg-warning/10 text-warning border-warning/20 text-[10px]">
       <AlertTriangle className="h-2.5 w-2.5 mr-0.5" />{f}
@@ -37,19 +36,34 @@ export default function Caregivers() {
   const { t } = useLanguage();
   const [tab, setTab] = useState("leaderboard");
   const [selected, setSelected] = useState<Caregiver | null>(null);
+  const [quickFilter, setQuickFilter] = useState("allTime");
+  const [districtFilter, setDistrictFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
 
-  const sorted = [...caregivers].sort((a, b) => {
+  const hasFilters = quickFilter !== "allTime" || districtFilter !== "all" || statusFilter !== "all";
+  const resetFilters = () => { setQuickFilter("allTime"); setDistrictFilter("all"); setStatusFilter("all"); };
+
+  const filtered = useMemo(() => {
+    let result = [...caregivers];
+    if (districtFilter !== "all") result = result.filter(c => c.district === districtFilter);
+    if (statusFilter !== "all") result = result.filter(c => c.status === statusFilter);
+    return result;
+  }, [districtFilter, statusFilter]);
+
+  const sorted = [...filtered].sort((a, b) => {
     const scoreA = a.completionRate * 0.3 + a.punctualityRate * 0.25 + a.satisfactionScore * 20 * 0.25 + a.utilizationPercent * 0.2;
     const scoreB = b.completionRate * 0.3 + b.punctualityRate * 0.25 + b.satisfactionScore * 20 * 0.25 + b.utilizationPercent * 0.2;
     return scoreB - scoreA;
   });
 
-  const avgCompletion = Math.round(caregivers.reduce((s, c) => s + c.completionRate, 0) / caregivers.length);
-  const avgPunctuality = Math.round(caregivers.reduce((s, c) => s + c.punctualityRate, 0) / caregivers.length);
-  const avgSatisfaction = (caregivers.reduce((s, c) => s + c.satisfactionScore, 0) / caregivers.length).toFixed(1);
-  const avgUtilization = Math.round(caregivers.reduce((s, c) => s + c.utilizationPercent, 0) / caregivers.length);
+  const avgCompletion = Math.round(filtered.reduce((s, c) => s + c.completionRate, 0) / (filtered.length || 1));
+  const avgPunctuality = Math.round(filtered.reduce((s, c) => s + c.punctualityRate, 0) / (filtered.length || 1));
+  const avgSatisfaction = (filtered.reduce((s, c) => s + c.satisfactionScore, 0) / (filtered.length || 1)).toFixed(1);
+  const avgUtilization = Math.round(filtered.reduce((s, c) => s + c.utilizationPercent, 0) / (filtered.length || 1));
 
-  const workloadData = caregivers.map((cg) => ({
+  const filterLabel = quickFilter === "allTime" ? t("cg.showingAllTime") : t("cg.showingFiltered");
+
+  const workloadData = filtered.map((cg) => ({
     name: cg.name.split(" ")[0],
     [t("cg.hours")]: cg.avgWorkingHours,
     [t("cg.overtime")]: cg.overtimeHours,
@@ -66,6 +80,46 @@ export default function Caregivers() {
 
   return (
     <div className="space-y-4">
+      {/* Filter Bar */}
+      <div className="flex flex-wrap items-center gap-2 p-3 rounded-lg bg-card border">
+        <Filter className="h-4 w-4 text-muted-foreground" />
+        <div className="flex gap-1">
+          {[
+            { value: "today", label: t("filter.today") },
+            { value: "week", label: t("filter.thisWeek") },
+            { value: "month", label: t("filter.thisMonth") },
+            { value: "allTime", label: t("clients.allTime") },
+          ].map(q => (
+            <Button key={q.value} variant={quickFilter === q.value ? "default" : "outline"} size="sm"
+              className="h-7 text-xs" onClick={() => setQuickFilter(q.value)}>
+              {q.label}
+            </Button>
+          ))}
+        </div>
+        <Select value={districtFilter} onValueChange={setDistrictFilter}>
+          <SelectTrigger className="w-[120px] h-7 text-xs"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t("filter.allDistricts")}</SelectItem>
+            {districts.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="w-[120px] h-7 text-xs"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t("visits.allStatuses")}</SelectItem>
+            <SelectItem value="on-duty">{t("status.onDuty")}</SelectItem>
+            <SelectItem value="available">{t("status.available")}</SelectItem>
+            <SelectItem value="off-duty">{t("status.offDuty")}</SelectItem>
+          </SelectContent>
+        </Select>
+        {hasFilters && (
+          <Button variant="ghost" size="sm" onClick={resetFilters} className="h-7 text-xs text-muted-foreground">
+            <X className="h-3 w-3 mr-1" /> {t("filter.reset")}
+          </Button>
+        )}
+        <span className="text-[10px] text-muted-foreground ml-auto">{filterLabel}</span>
+      </div>
+
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <Card className="p-4">
           <div className="flex items-center gap-2 mb-1"><CheckCircle className="h-4 w-4 text-success" /><span className="text-xs text-muted-foreground">{t("cg.avgCompletion")}</span></div>
@@ -136,7 +190,7 @@ export default function Caregivers() {
                         <span className="text-[10px] text-muted-foreground">{cg.trainingCompletion}%</span>
                       </TableCell>
                       <TableCell>
-                        <div className="flex flex-wrap gap-1">{getRiskBadges(cg)}</div>
+                        <div className="flex flex-wrap gap-1">{getRiskBadges(cg, t)}</div>
                         {cg.riskFlags.length === 0 && <Badge variant="outline" className="bg-success/10 text-success border-success/20 text-[10px]">OK</Badge>}
                       </TableCell>
                     </TableRow>
@@ -169,7 +223,7 @@ export default function Caregivers() {
               <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold">{t("cg.utilizationTitle")}</CardTitle></CardHeader>
               <CardContent>
                 <div className="space-y-3">
-                  {caregivers.map((cg) => (
+                  {filtered.map((cg) => (
                     <div key={cg.id} className="space-y-1">
                       <div className="flex justify-between text-xs">
                         <span className="font-medium">{cg.name}</span>
@@ -186,7 +240,7 @@ export default function Caregivers() {
               <CardContent>
                 <div className="h-64">
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={caregivers.map((cg) => ({ name: cg.name.split(" ")[0], km: cg.avgTravelDistance }))}>
+                    <BarChart data={filtered.map((cg) => ({ name: cg.name.split(" ")[0], km: cg.avgTravelDistance }))}>
                       <XAxis dataKey="name" tick={{ fontSize: 11 }} />
                       <YAxis tick={{ fontSize: 11 }} />
                       <Tooltip />
@@ -200,7 +254,7 @@ export default function Caregivers() {
               <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold">{t("cg.missedVisits")}</CardTitle></CardHeader>
               <CardContent>
                 <div className="space-y-3">
-                  {caregivers.map((cg) => (
+                  {filtered.map((cg) => (
                     <div key={cg.id} className="flex items-center justify-between rounded-lg border p-2.5">
                       <div className="flex items-center gap-2">
                         <div className="h-7 w-7 rounded-full gradient-primary flex items-center justify-center text-[10px] font-bold text-primary-foreground">{cg.avatar}</div>
@@ -268,7 +322,7 @@ export default function Caregivers() {
 
         <TabsContent value="profiles" className="mt-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {caregivers.map((cg) => (
+            {filtered.map((cg) => (
               <Card key={cg.id} className="animate-fade-in hover:shadow-md transition-shadow cursor-pointer" onClick={() => setSelected(cg)}>
                 <CardHeader className="pb-2">
                   <div className="flex items-center gap-3">
@@ -299,7 +353,7 @@ export default function Caregivers() {
                   <div className="flex flex-wrap gap-1">
                     {cg.districts.map((d) => <Badge key={d} variant="secondary" className="text-[10px]">{d}</Badge>)}
                   </div>
-                  {cg.riskFlags.length > 0 && <div className="flex flex-wrap gap-1 pt-1">{getRiskBadges(cg)}</div>}
+                  {cg.riskFlags.length > 0 && <div className="flex flex-wrap gap-1 pt-1">{getRiskBadges(cg, t)}</div>}
                 </CardContent>
               </Card>
             ))}
@@ -332,7 +386,7 @@ export default function Caregivers() {
               <div>
                 <p className="text-muted-foreground text-xs mb-1">{t("cg.profile.riskFlags")}</p>
                 {selected.riskFlags.length > 0 ? (
-                  <div className="flex flex-wrap gap-1">{getRiskBadges(selected)}</div>
+                  <div className="flex flex-wrap gap-1">{getRiskBadges(selected, t)}</div>
                 ) : (
                   <Badge variant="outline" className="bg-success/10 text-success border-success/20">{t("cg.profile.noRisk")}</Badge>
                 )}

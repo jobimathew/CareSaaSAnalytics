@@ -1,15 +1,14 @@
-import { seasonalPredictions, analyticsData, clients } from "@/data/mockData";
+import { useMemo } from "react";
+import { seasonalPredictions, analyticsData, clients, visits } from "@/data/mockData";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import { CalendarClock, Sprout, Droplets, Phone, TrendingUp, Sun, Snowflake } from "lucide-react";
-import {
-  AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer,
-} from "recharts";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { CalendarClock, Sprout, Droplets, Phone, TrendingUp, BarChart3, Users } from "lucide-react";
+import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, BarChart, Bar, Legend } from "recharts";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { computeForecastConfidence, computeDemandForecast } from "@/lib/algorithms";
+import { MethodologyCard, MethodologyTooltip } from "@/components/MethodologyTooltip";
 
 function confidenceColor(c: number) {
   if (c >= 85) return "bg-success/10 text-success border-success/20";
@@ -19,12 +18,46 @@ function confidenceColor(c: number) {
 
 export default function Forecasting() {
   const { t } = useLanguage();
-  const contactThisMonth = seasonalPredictions.filter((p) =>
+
+  // Compute confidence scores using algorithm
+  const enrichedPredictions = useMemo(() =>
+    seasonalPredictions.map(p => {
+      const client = clients.find(c => c.id === p.clientId);
+      if (!client) return { ...p, confidenceDetail: null };
+      const targetMonth = ["Jan", "Feb", "März", "April", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
+        .findIndex(m => p.predictedMonth.includes(m)) + 1;
+      const detail = computeForecastConfidence(client, targetMonth || 4, p.predictedService, clients);
+      return { ...p, confidenceDetail: detail };
+    }),
+    []
+  );
+
+  const contactThisMonth = enrichedPredictions.filter((p) =>
     p.predictedMonth.includes("März") || p.predictedMonth.includes("April")
   );
-  const gardenPredictions = seasonalPredictions.filter((p) => p.predictedService === "Gartenarbeit");
-  const windowPredictions = seasonalPredictions.filter((p) => p.predictedService === "Fensterreinigung");
+  const gardenPredictions = enrichedPredictions.filter((p) => p.predictedService === "Gartenarbeit");
+  const windowPredictions = enrichedPredictions.filter((p) => p.predictedService === "Fensterreinigung");
   const reactivation = clients.filter((c) => c.status === "churned" && c.seasonalServices.length > 0);
+
+  // Demand forecast for next 3 months
+  const demandForecasts = useMemo(() =>
+    [3, 4, 5].map(m => computeDemandForecast(analyticsData.seasonalDemand, m)),
+    []
+  );
+
+  const demandChartData = demandForecasts.map(f => ({
+    month: f.month,
+    [t("forecast.gardening")]: f.byService.gartenarbeit,
+    [t("forecast.windowCleaning")]: f.byService.fensterreinigung,
+    [t("forecast.housework")]: f.byService.hausarbeit,
+    [t("forecast.companionship")]: f.byService.gesellschaft,
+    total: f.totalDemand,
+    staffing: f.staffingNeed,
+  }));
+
+  const topGrowthDistrict = demandForecasts.length > 0
+    ? Object.entries(demandForecasts[demandForecasts.length - 1].byDistrict).sort((a, b) => b[1] - a[1])[0]
+    : null;
 
   return (
     <div className="space-y-5">
@@ -46,6 +79,55 @@ export default function Forecasting() {
           <p className="text-xl font-bold text-warning">{reactivation.length}</p>
         </Card>
       </div>
+
+      <MethodologyCard
+        title={t("explain.confidenceMethodTitle")}
+        text={t("explain.confidenceMethod")}
+      />
+
+      {/* Demand Forecast Section */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+        <Card className="p-4 text-center">
+          <p className="text-xs text-muted-foreground">{t("forecast.expectedDemand")}</p>
+          <p className="text-2xl font-bold text-primary">{demandForecasts[0]?.totalDemand || 0}</p>
+          <p className="text-[10px] text-muted-foreground">{t("forecast.visitsNextMonth")}</p>
+        </Card>
+        <Card className="p-4 text-center">
+          <p className="text-xs text-muted-foreground">{t("forecast.highestGrowthDistrict")}</p>
+          <p className="text-2xl font-bold text-success">{topGrowthDistrict?.[0] || "–"}</p>
+          <p className="text-[10px] text-muted-foreground">{topGrowthDistrict?.[1] || 0} {t("forecast.expectedVisits")}</p>
+        </Card>
+        <Card className="p-4 text-center">
+          <p className="text-xs text-muted-foreground">{t("forecast.staffingNeed")}</p>
+          <p className="text-2xl font-bold text-warning">{demandForecasts[0]?.staffingNeed || 0}</p>
+          <p className="text-[10px] text-muted-foreground">{t("forecast.caregiversNeeded")}</p>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-semibold flex items-center gap-2">
+            {t("forecast.demandForecast")}
+            <MethodologyTooltip text={t("explain.demandMethod")} />
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={demandChartData}>
+                <XAxis dataKey="month" tick={{ fontSize: 11 }} />
+                <YAxis tick={{ fontSize: 11 }} />
+                <Tooltip />
+                <Legend wrapperStyle={{ fontSize: 10 }} />
+                <Bar dataKey={t("forecast.gardening")} fill="hsl(152, 60%, 40%)" stackId="a" radius={[0, 0, 0, 0]} />
+                <Bar dataKey={t("forecast.windowCleaning")} fill="hsl(205, 80%, 50%)" stackId="a" />
+                <Bar dataKey={t("forecast.housework")} fill="hsl(38, 92%, 50%)" stackId="a" />
+                <Bar dataKey={t("forecast.companionship")} fill="hsl(185, 65%, 36%)" stackId="a" radius={[3, 3, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold">{t("forecast.seasonalDemandByService")}</CardTitle></CardHeader>
@@ -80,6 +162,13 @@ export default function Forecasting() {
                   <p className="text-sm font-medium">{p.clientName}</p>
                   <p className="text-xs text-muted-foreground">{p.predictedService} · {p.predictedMonth}</p>
                   <p className="text-[10px] text-muted-foreground italic">{p.reason}</p>
+                  {p.confidenceDetail && p.confidenceDetail.reasoning.length > 0 && (
+                    <div className="flex flex-wrap gap-1 mt-1">
+                      {p.confidenceDetail.reasoning.slice(0, 2).map((r, j) => (
+                        <Badge key={j} variant="secondary" className="text-[9px]">{r}</Badge>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <div className="flex items-center gap-2 ml-2">
                   <Badge variant="outline" className={confidenceColor(p.confidence)}>{p.confidence}%</Badge>
@@ -113,7 +202,12 @@ export default function Forecasting() {
       </div>
 
       <Card>
-        <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold">{t("forecast.allPredictions")}</CardTitle></CardHeader>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-semibold flex items-center gap-2">
+            {t("forecast.allPredictions")}
+            <MethodologyTooltip text={t("explain.confidenceWeights")} />
+          </CardTitle>
+        </CardHeader>
         <CardContent className="p-0">
           <Table>
             <TableHeader>
@@ -127,12 +221,10 @@ export default function Forecasting() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {seasonalPredictions.map((p, i) => (
+              {enrichedPredictions.map((p, i) => (
                 <TableRow key={i}>
                   <TableCell className="font-medium">{p.clientName}</TableCell>
-                  <TableCell>
-                    <Badge variant="secondary" className="text-xs">{p.predictedService}</Badge>
-                  </TableCell>
+                  <TableCell><Badge variant="secondary" className="text-xs">{p.predictedService}</Badge></TableCell>
                   <TableCell>{p.predictedMonth}</TableCell>
                   <TableCell className="text-muted-foreground">{p.lastUsed}</TableCell>
                   <TableCell className="text-right">
@@ -145,6 +237,11 @@ export default function Forecasting() {
           </Table>
         </CardContent>
       </Card>
+
+      <MethodologyCard
+        title={t("explain.demandMethodTitle")}
+        text={t("explain.demandMethodFull")}
+      />
     </div>
   );
 }

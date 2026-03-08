@@ -381,6 +381,70 @@ const translations: Record<string, Record<Language, string>> = {
   "filter.allServices": { de: "Alle Leistungen", en: "All Services" },
   "filter.allLevels": { de: "Alle", en: "All" },
   "filter.reset": { de: "Zurücksetzen", en: "Reset" },
+
+  // Visits page extras
+  "visits.from": { de: "Von", en: "From" },
+  "visits.toDate": { de: "Bis", en: "To" },
+  "visits.to": { de: "bis", en: "to" },
+  "visits.allCaregivers": { de: "Alle Pflegekräfte", en: "All Caregivers" },
+  "visits.allStatuses": { de: "Alle Status", en: "All Statuses" },
+  "visits.visitsShown": { de: "Besuche angezeigt", en: "visits shown" },
+  "visits.noVisits": { de: "Keine Besuche gefunden", en: "No visits found" },
+  "visits.totalVisits": { de: "Besuche gesamt", en: "Total Visits" },
+  "visits.avgDuration": { de: "Ø Dauer", en: "Avg. Duration" },
+  "visits.avgDelay": { de: "Ø Verspätung", en: "Avg. Delay" },
+  "visits.avgTravelTime": { de: "Ø Reisezeit", en: "Avg. Travel Time" },
+
+  // Clients page extras
+  "clients.showingAllTime": { de: "Zeige Gesamtmetriken", en: "Showing total lifetime metrics" },
+  "clients.showingFiltered": { de: "Zeige gefilterte Metriken", en: "Showing filtered metrics" },
+  "clients.last30Days": { de: "Letzte 30 Tage", en: "Last 30 Days" },
+  "clients.allTime": { de: "Gesamt", en: "All Time" },
+  "clients.clientsShown": { de: "Klienten angezeigt", en: "clients shown" },
+
+  // Caregivers page extras
+  "cg.showingAllTime": { de: "Zeige Gesamtmetriken", en: "Showing total lifetime metrics" },
+  "cg.showingFiltered": { de: "Zeige gefilterte Metriken", en: "Showing filtered metrics" },
+
+  // Churn extras
+  "churn.highRisk": { de: "Hohes Risiko", en: "High Risk" },
+  "churn.mediumRisk": { de: "Mittleres Risiko", en: "Medium Risk" },
+  "churn.probability": { de: "Wahrscheinlichkeit", en: "Probability" },
+  "churn.riskLevelLabel": { de: "Risikostufe", en: "Risk Level" },
+  "churn.topDrivers": { de: "Haupttreiber", en: "Top Drivers" },
+  "churn.suggestedAction": { de: "Empfohlene Aktion", en: "Suggested Action" },
+
+  // Routes extras
+  "routes.optimizationResults": { de: "Optimierungsergebnisse", en: "Optimization Results" },
+  "routes.efficiency": { de: "Effizienz", en: "Efficiency" },
+  "routes.beforeOptimization": { de: "Vor Optimierung", en: "Before Optimization" },
+  "routes.afterOptimization": { de: "Nach Optimierung", en: "After Optimization" },
+  "routes.saved": { de: "Ersparnis", en: "Saved" },
+
+  // Forecast extras
+  "forecast.expectedDemand": { de: "Erwartete Nachfrage", en: "Expected Demand" },
+  "forecast.visitsNextMonth": { de: "Besuche nächsten Monat", en: "visits next month" },
+  "forecast.highestGrowthDistrict": { de: "Stärkstes Wachstum Bezirk", en: "Highest Growth District" },
+  "forecast.expectedVisits": { de: "erwartete Besuche", en: "expected visits" },
+  "forecast.staffingNeed": { de: "Personalbedarf", en: "Staffing Need" },
+  "forecast.caregiversNeeded": { de: "Pflegekräfte benötigt", en: "caregivers needed" },
+  "forecast.demandForecast": { de: "Nachfrageprognose (nächste 3 Monate)", en: "Demand Forecast (next 3 months)" },
+
+  // Explainability
+  "explain.churnMethodTitle": { de: "Methodik: Churn-Vorhersage", en: "Methodology: Churn Prediction" },
+  "explain.churnMethod": { de: "Diese MVP Churn-Vorhersage basiert auf erklärbaren Servicesignalen und approximiert ein RandomForest/XGBoost-Ergebnis für Demo- und Validierungszwecke. Gewichte: Inaktivität (25%), Frequenzrückgang (20%), Zufriedenheit (15%), Stornierung (15%), Pünktlichkeit (10%), Budgetunternutzung (10%), Keine Zukunftsbuchung (5%).", en: "This MVP churn prediction is based on explainable service behavior signals and approximates a RandomForest/XGBoost-style output for demo and product validation purposes. Weights: Inactivity (25%), Frequency drop (20%), Satisfaction (15%), Cancellation (15%), Punctuality (10%), Budget underuse (10%), No future booking (5%)." },
+  "explain.churnShort": { de: "Churn-Risiko = gewichtete Kombination aus Inaktivität, Frequenzrückgang, Zufriedenheit, Stornierungen und Budgetnutzung.", en: "Churn risk = weighted combination of inactivity, frequency drop, satisfaction, cancellations, and budget utilization." },
+  "explain.churnWeights": { de: "Gewichte: Inaktivität 25%, Frequenzrückgang 20%, Zufriedenheit 15%, Stornierung 15%, Pünktlichkeit 10%, Budgetnutzung 10%, Keine Buchung 5%", en: "Weights: Inactivity 25%, Frequency drop 20%, Satisfaction 15%, Cancellation 15%, Punctuality 10%, Budget use 10%, No booking 5%" },
+  "explain.confidenceMethodTitle": { de: "Methodik: Konfidenz-Score", en: "Methodology: Confidence Score" },
+  "explain.confidenceMethod": { de: "Konfidenz ist ein erklärbarer gewichteter Schätzwert basierend auf Saisonalität (40%), Buchungsfrequenz (25%), Aktualität (20%) und ähnlichem Klientenverhalten (15%).", en: "Confidence is an explainable weighted estimate based on seasonality (40%), booking frequency (25%), recency (20%), and similar client behavior (15%)." },
+  "explain.confidenceWeights": { de: "Saisonalität 40%, Frequenz 25%, Aktualität 20%, Ähnlichkeit 15%", en: "Seasonality 40%, Frequency 25%, Recency 20%, Similarity 15%" },
+  "explain.routeMethodTitle": { de: "Methodik: Routenoptimierung", en: "Methodology: Route Optimization" },
+  "explain.routeMethod": { de: "Dieses MVP verwendet einen leichtgewichtigen heuristischen Ansatz basierend auf Verfügbarkeit, Skill-Match, Nähe, Arbeitslastbalance und Nearest-Next-Stop-Sortierung. Es ist für schnelle Admin-Entscheidungsunterstützung konzipiert und kann später durch eine vollständige VRP-Engine ersetzt werden.", en: "This MVP uses a lightweight heuristic approach based on availability, skill match, proximity, workload balance, and nearest-next-stop ordering. It is designed for fast admin decision support and can later be replaced by a full vehicle-routing engine." },
+  "explain.routeEfficiency": { de: "Routeneffizienz basiert auf dem Verhältnis von tatsächlicher zu maximaler Reisezeit zwischen Stopps.", en: "Route efficiency is based on the ratio of actual to maximum travel time between stops." },
+  "explain.matchWeights": { de: "Match-Score = Skill-Match (35%) + Nähe (30%) + Arbeitslastbalance (20%) + Kontinuität (15%)", en: "Match score = Skill match (35%) + Proximity (30%) + Workload balance (20%) + Continuity (15%)" },
+  "explain.demandMethodTitle": { de: "Methodik: Nachfrageprognose", en: "Methodology: Demand Forecast" },
+  "explain.demandMethod": { de: "Prognose = Aktueller Trend (50%) + Saisonale Baseline (35%) + Wachstumsanpassung (15%)", en: "Forecast = Recent trend (50%) + Seasonal baseline (35%) + Growth adjustment (15%)" },
+  "explain.demandMethodFull": { de: "Die Nachfrageprognose verwendet einen einfachen gewichteten Ansatz: Aktueller Trend der letzten 2-3 Perioden (50%), historische saisonale Muster für denselben Monat (35%), und eine Wachstumsanpassung basierend auf aktuellen Veränderungen (15%). Dies kann später durch echte Zeitreihenmodelle ersetzt werden.", en: "The demand forecast uses a simple weighted approach: recent trend from the last 2-3 periods (50%), historical seasonal patterns for the same month (35%), and a growth adjustment based on recent changes (15%). This can later be replaced by real time-series forecasting models." },
 };
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
