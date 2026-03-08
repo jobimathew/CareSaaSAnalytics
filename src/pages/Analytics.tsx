@@ -270,11 +270,7 @@ export default function Analytics() {
                     <Building2 className="h-4 w-4 text-primary" />
                     {t("analytics.districtExpansion")}
                   </CardTitle>
-                  <MethodologyTooltip
-                    title="Opportunity Score"
-                    formula="0.40 × senior_density + 0.35 × low_penetration + 0.25 × predicted_growth"
-                    description="Normalized score (0-100) combining senior population size, market penetration gap, and growth potential."
-                  />
+                  <MethodologyTooltip text="Opportunity Score = 0.40 × senior_density + 0.35 × low_penetration + 0.25 × predicted_growth. Normalized score (0-100) combining senior population size, market penetration gap, and growth potential." />
                 </div>
               </CardHeader>
               <CardContent>
