@@ -9,11 +9,109 @@ export type ServiceCategory =
 
 export type District = "Schwabing" | "Sendling" | "Pasing" | "Bogenhausen" | "Neuhausen" | "Haidhausen";
 
+export type BerlinDistrict = "Pankow" | "Mitte" | "Steglitz-Zehlendorf" | "Charlottenburg-Wilmersdorf" | "Friedrichshain-Kreuzberg" | "Tempelhof-Schöneberg" | "Neukölln" | "Lichtenberg" | "Treptow-Köpenick" | "Reinickendorf" | "Marzahn-Hellersdorf" | "Spandau";
+
 export type ChurnReason =
   | "Inaktivität" | "Budgeterschöpfung" | "Unzufriedenheit" | "Terminkonflikt"
   | "Pflegekraft-Mismatch" | "Saisonende" | "Umzug" | "Finanzierungsablehnung" | "Verstorben";
 
 export type ReferralSource = "Arztempfehlung" | "Krankenkasse" | "Familie" | "Online" | "Mundpropaganda" | "Pflegestützpunkt";
+
+// ===== BERLIN DISTRICT DEMOGRAPHICS =====
+export interface BerlinDistrictDemographics {
+  district: BerlinDistrict;
+  populationTotal: number;
+  age65Plus: number;
+  age75Plus: number;
+  widowedPopulation: number;
+  averageAge: number;
+  activeClients: number; // simulated internal data
+}
+
+export const berlinDistrictDemographics: BerlinDistrictDemographics[] = [
+  { district: "Pankow", populationTotal: 420000, age65Plus: 82000, age75Plus: 41000, widowedPopulation: 14500, averageAge: 44.5, activeClients: 28 },
+  { district: "Mitte", populationTotal: 385000, age65Plus: 64000, age75Plus: 32000, widowedPopulation: 12000, averageAge: 42.1, activeClients: 42 },
+  { district: "Steglitz-Zehlendorf", populationTotal: 310000, age65Plus: 71000, age75Plus: 38000, widowedPopulation: 15000, averageAge: 46.3, activeClients: 35 },
+  { district: "Charlottenburg-Wilmersdorf", populationTotal: 340000, age65Plus: 76000, age75Plus: 36000, widowedPopulation: 14800, averageAge: 45.8, activeClients: 31 },
+  { district: "Friedrichshain-Kreuzberg", populationTotal: 290000, age65Plus: 38000, age75Plus: 18000, widowedPopulation: 8200, averageAge: 38.2, activeClients: 18 },
+  { district: "Tempelhof-Schöneberg", populationTotal: 350000, age65Plus: 68000, age75Plus: 34000, widowedPopulation: 13500, averageAge: 44.9, activeClients: 24 },
+  { district: "Neukölln", populationTotal: 330000, age65Plus: 52000, age75Plus: 26000, widowedPopulation: 10800, averageAge: 40.7, activeClients: 15 },
+  { district: "Lichtenberg", populationTotal: 300000, age65Plus: 58000, age75Plus: 29000, widowedPopulation: 11200, averageAge: 43.1, activeClients: 12 },
+  { district: "Treptow-Köpenick", populationTotal: 275000, age65Plus: 56000, age75Plus: 28000, widowedPopulation: 10500, averageAge: 45.2, activeClients: 8 },
+  { district: "Reinickendorf", populationTotal: 265000, age65Plus: 54000, age75Plus: 27000, widowedPopulation: 10200, averageAge: 44.8, activeClients: 11 },
+  { district: "Marzahn-Hellersdorf", populationTotal: 270000, age65Plus: 48000, age75Plus: 24000, widowedPopulation: 9500, averageAge: 42.9, activeClients: 6 },
+  { district: "Spandau", populationTotal: 245000, age65Plus: 51000, age75Plus: 25000, widowedPopulation: 9800, averageAge: 44.1, activeClients: 9 },
+];
+
+// ===== MARKET INTELLIGENCE FUNCTIONS =====
+export interface MarketPenetration {
+  district: BerlinDistrict;
+  seniorPopulation: number;
+  activeClients: number;
+  penetrationPercent: number;
+}
+
+export interface DistrictOpportunity {
+  district: BerlinDistrict;
+  seniorPopulation: number;
+  activeClients: number;
+  penetrationPercent: number;
+  opportunityScore: number;
+  insight: string;
+  demographicPressure: number;
+}
+
+export function calculateMarketPenetration(): MarketPenetration[] {
+  return berlinDistrictDemographics.map(d => ({
+    district: d.district,
+    seniorPopulation: d.age65Plus,
+    activeClients: d.activeClients,
+    penetrationPercent: Math.round((d.activeClients / d.age65Plus) * 10000) / 100, // as percentage with 2 decimals
+  }));
+}
+
+export function calculateDistrictOpportunities(): DistrictOpportunity[] {
+  const allDemographics = berlinDistrictDemographics;
+  const maxSeniors = Math.max(...allDemographics.map(d => d.age65Plus));
+  const maxPenetration = Math.max(...allDemographics.map(d => d.activeClients / d.age65Plus));
+  
+  return allDemographics.map(d => {
+    const penetration = d.activeClients / d.age65Plus;
+    const demographicPressure = d.age65Plus / d.populationTotal;
+    
+    // Normalize factors (0-1)
+    const seniorDensity = d.age65Plus / maxSeniors;
+    const lowPenetration = 1 - (penetration / maxPenetration);
+    const predictedGrowth = demographicPressure * 1.2; // simulated growth factor
+    
+    // Opportunity score formula
+    const opportunityScore = Math.round(
+      (0.40 * seniorDensity + 0.35 * lowPenetration + 0.25 * predictedGrowth) * 100
+    );
+    
+    // Generate insight
+    let insight = "";
+    if (lowPenetration > 0.7 && seniorDensity > 0.5) {
+      insight = `High expansion opportunity: large senior population with low service penetration`;
+    } else if (lowPenetration > 0.5) {
+      insight = `Growth potential: underserved relative to senior population`;
+    } else if (seniorDensity > 0.7) {
+      insight = `Maintain presence: high senior density, good current coverage`;
+    } else {
+      insight = `Moderate opportunity: balanced market position`;
+    }
+    
+    return {
+      district: d.district,
+      seniorPopulation: d.age65Plus,
+      activeClients: d.activeClients,
+      penetrationPercent: Math.round(penetration * 10000) / 100,
+      opportunityScore,
+      insight,
+      demographicPressure: Math.round(demographicPressure * 100),
+    };
+  }).sort((a, b) => b.opportunityScore - a.opportunityScore);
+}
 
 export interface Client {
   id: string;

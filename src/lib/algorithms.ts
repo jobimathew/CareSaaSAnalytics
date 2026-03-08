@@ -282,3 +282,124 @@ export function computeDemandForecast(
     staffingNeed,
   };
 }
+
+// ===== DEMOGRAPHIC-ENHANCED DEMAND FORECAST =====
+export interface DemographicDemandForecast {
+  district: string;
+  seniorPopulation: number;
+  demographicPressure: number;
+  recentTrend: number;
+  seasonalBaseline: number;
+  forecastedDemand: number;
+  growthPercent: number;
+  insight: string;
+}
+
+export function computeDemographicDemandForecast(
+  districtDemographics: { district: string; age65Plus: number; populationTotal: number; activeClients: number }[],
+  historicalData: { month: string; [key: string]: number | string }[],
+  targetMonthIndex: number
+): DemographicDemandForecast[] {
+  const recentData = historicalData.slice(-3);
+  
+  return districtDemographics.map(d => {
+    const demographicPressure = d.age65Plus / d.populationTotal;
+    const recentTrend = d.activeClients * 1.05; // 5% growth assumption
+    const seasonalBaseline = d.activeClients * (1 + (targetMonthIndex >= 3 && targetMonthIndex <= 8 ? 0.15 : 0)); // spring/summer boost
+    
+    // Enhanced forecast formula with demographic pressure
+    const forecastedDemand = Math.round(
+      0.50 * recentTrend +
+      0.30 * seasonalBaseline +
+      0.20 * (d.activeClients * (1 + demographicPressure))
+    );
+    
+    const growthPercent = Math.round(((forecastedDemand - d.activeClients) / d.activeClients) * 100);
+    
+    let insight = "";
+    if (demographicPressure > 0.20 && growthPercent > 10) {
+      insight = `Rising demand due to high senior population (${Math.round(demographicPressure * 100)}% seniors)`;
+    } else if (growthPercent > 15) {
+      insight = `Strong seasonal growth expected`;
+    } else if (growthPercent > 5) {
+      insight = `Moderate growth projected`;
+    } else {
+      insight = `Stable demand expected`;
+    }
+    
+    return {
+      district: d.district,
+      seniorPopulation: d.age65Plus,
+      demographicPressure: Math.round(demographicPressure * 100),
+      recentTrend: Math.round(recentTrend),
+      seasonalBaseline: Math.round(seasonalBaseline),
+      forecastedDemand,
+      growthPercent,
+      insight,
+    };
+  }).sort((a, b) => b.growthPercent - a.growthPercent);
+}
+
+// ===== EXPANSION INSIGHTS GENERATOR =====
+export interface ExpansionInsight {
+  type: "market" | "growth" | "capacity";
+  title: string;
+  description: string;
+  priority: "high" | "medium" | "low";
+  district?: string;
+}
+
+export function generateExpansionInsights(
+  opportunities: { district: string; seniorPopulation: number; penetrationPercent: number; opportunityScore: number }[],
+  forecasts: DemographicDemandForecast[],
+  caregiverCapacity: number
+): ExpansionInsight[] {
+  const insights: ExpansionInsight[] = [];
+  
+  // Market insight - highest opportunity district
+  const topOpportunity = opportunities[0];
+  if (topOpportunity && topOpportunity.opportunityScore > 60) {
+    insights.push({
+      type: "market",
+      title: "Market Insight",
+      description: `${topOpportunity.district} has ${topOpportunity.seniorPopulation.toLocaleString()} seniors but only ${topOpportunity.penetrationPercent}% market penetration.`,
+      priority: "high",
+      district: topOpportunity.district,
+    });
+  }
+  
+  // Growth insight - highest growth forecast
+  const topGrowth = forecasts[0];
+  if (topGrowth && topGrowth.growthPercent > 10) {
+    insights.push({
+      type: "growth",
+      title: "Growth Insight",
+      description: `${topGrowth.district} demand predicted to grow ${topGrowth.growthPercent}% next quarter.`,
+      priority: topGrowth.growthPercent > 15 ? "high" : "medium",
+      district: topGrowth.district,
+    });
+  }
+  
+  // Capacity insight
+  const totalForecastedDemand = forecasts.reduce((sum, f) => sum + f.forecastedDemand, 0);
+  const capacityUtilization = Math.round((totalForecastedDemand / caregiverCapacity) * 100);
+  
+  if (capacityUtilization > 90) {
+    const highGrowthDistrict = forecasts.find(f => f.growthPercent > 10);
+    insights.push({
+      type: "capacity",
+      title: "Capacity Insight",
+      description: `Current caregiver capacity may not cover projected demand${highGrowthDistrict ? ` in ${highGrowthDistrict.district}` : ""}.`,
+      priority: "high",
+    });
+  } else if (capacityUtilization > 75) {
+    insights.push({
+      type: "capacity",
+      title: "Capacity Insight",
+      description: `Caregiver utilization projected at ${capacityUtilization}%. Consider expansion planning.`,
+      priority: "medium",
+    });
+  }
+  
+  return insights;
+}
