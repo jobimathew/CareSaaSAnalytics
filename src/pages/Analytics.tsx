@@ -15,11 +15,24 @@ import {
 import { useLanguage } from "@/contexts/LanguageContext";
 import { MethodologyTooltip } from "@/components/MethodologyTooltip";
 import { computeDemographicDemandForecast, generateExpansionInsights } from "@/lib/algorithms";
+import { GlobalDateFilter, useGlobalDateFilter, getContextLabel } from "@/components/GlobalDateFilter";
 
 export default function Analytics() {
   const { t } = useLanguage();
+  const [filterState, setFilterState, resetFilters] = useGlobalDateFilter("allTime");
   const bm = analyticsData.businessMetrics;
   const activeByDistrict = analyticsData.districtPenetration;
+
+  const referralSources = [
+    { value: "Arztempfehlung", label: "Arztempfehlung" },
+    { value: "Krankenkasse", label: "Krankenkasse" },
+    { value: "Familie", label: "Familie" },
+    { value: "Online", label: "Online" },
+    { value: "Mundpropaganda", label: "Mundpropaganda" },
+    { value: "Pflegestützpunkt", label: "Pflegestützpunkt" },
+  ];
+
+  const ctxLabel = getContextLabel(filterState, t);
 
   const serviceGrowth = [
     { service: t("chart.bodyCare"), prev: 85, current: 102, growth: 20 },
@@ -39,12 +52,10 @@ export default function Analytics() {
 
   const careLevelDist = analyticsData.clientsByCareLevel;
 
-  // Market Intelligence Data
   const marketPenetration = calculateMarketPenetration();
   const districtOpportunities = calculateDistrictOpportunities();
   const topOpportunities = districtOpportunities.slice(0, 5);
-  
-  // Demographic-enhanced forecasts
+
   const demographicForecasts = computeDemographicDemandForecast(
     berlinDistrictDemographics.map(d => ({
       district: d.district,
@@ -53,17 +64,15 @@ export default function Analytics() {
       activeClients: d.activeClients,
     })),
     analyticsData.serviceUsageTrend,
-    3 // March
+    3
   );
-  
-  // Expansion insights
+
   const expansionInsights = generateExpansionInsights(
     topOpportunities,
     demographicForecasts,
-    500 // simulated caregiver capacity
+    500
   );
 
-  // Heatmap data for seniors
   const seniorHeatmapData = berlinDistrictDemographics.map(d => ({
     name: d.district,
     size: d.age65Plus,
@@ -71,23 +80,22 @@ export default function Analytics() {
     penetration: Math.round((d.activeClients / d.age65Plus) * 10000) / 100,
   }));
 
-  const HEATMAP_COLORS = [
-    "hsl(var(--primary))",
-    "hsl(var(--info))",
-    "hsl(var(--warning))",
-    "hsl(var(--success))",
-    "hsl(var(--accent))",
-  ];
-
   return (
     <div className="space-y-5">
+      <GlobalDateFilter
+        state={filterState}
+        onChange={setFilterState}
+        presets={["today", "yesterday", "week", "month", "last30", "quarter", "allTime"]}
+        extraFilter1={{ label: t("gf.referralSource"), options: referralSources, value: filterState.extra1 || "all", placeholder: t("gf.allReferralSources") }}
+        contextLabel={filterState.preset === "allTime" ? t("gf.showingLifetimeBusiness") : `${t("gf.showingFilteredBusiness")} — ${ctxLabel}`}
+      />
+
       <Tabs defaultValue="business" className="w-full">
         <TabsList className="mb-4">
           <TabsTrigger value="business">{t("page.analytics")}</TabsTrigger>
           <TabsTrigger value="market">{t("analytics.marketIntelligence")}</TabsTrigger>
         </TabsList>
 
-        {/* Business Analytics Tab */}
         <TabsContent value="business" className="space-y-5">
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             <Card className="p-4">
@@ -229,9 +237,7 @@ export default function Analytics() {
           </div>
         </TabsContent>
 
-        {/* Market Intelligence Tab */}
         <TabsContent value="market" className="space-y-5">
-          {/* Data Source Info */}
           <Card className="bg-muted/30 border-dashed">
             <CardContent className="py-3 px-4">
               <div className="flex items-start gap-3">
@@ -241,7 +247,6 @@ export default function Analytics() {
             </CardContent>
           </Card>
 
-          {/* Expansion Insights Panel */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {expansionInsights.map((insight, i) => (
               <Card key={i} className={`border-l-4 ${insight.priority === 'high' ? 'border-l-destructive' : insight.priority === 'medium' ? 'border-l-warning' : 'border-l-muted'}`}>
@@ -262,7 +267,6 @@ export default function Analytics() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            {/* District Expansion Opportunities Table */}
             <Card className="lg:col-span-2">
               <CardHeader className="pb-2">
                 <div className="flex items-center justify-between">
@@ -270,7 +274,7 @@ export default function Analytics() {
                     <Building2 className="h-4 w-4 text-primary" />
                     {t("analytics.districtExpansion")}
                   </CardTitle>
-                  <MethodologyTooltip text="Opportunity Score = 0.40 × senior_density + 0.35 × low_penetration + 0.25 × predicted_growth. Normalized score (0-100) combining senior population size, market penetration gap, and growth potential." />
+                  <MethodologyTooltip text="Opportunity Score = 0.40 × senior_density + 0.35 × low_penetration + 0.25 × predicted_growth." />
                 </div>
               </CardHeader>
               <CardContent>
@@ -316,7 +320,6 @@ export default function Analytics() {
               </CardContent>
             </Card>
 
-            {/* Senior Demand Heatmap */}
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm font-semibold flex items-center gap-2">
@@ -359,7 +362,6 @@ export default function Analytics() {
               </CardContent>
             </Card>
 
-            {/* Demographic Demand Forecast */}
             <Card>
               <CardHeader className="pb-2">
                 <div className="flex items-center justify-between">
@@ -367,7 +369,7 @@ export default function Analytics() {
                     <TrendingUp className="h-4 w-4 text-success" />
                     {t("analytics.demographicForecast")}
                   </CardTitle>
-                  <MethodologyTooltip text="Demand Forecast = 0.50 × recent_trend + 0.30 × seasonal_pattern + 0.20 × demographic_pressure. Forecast incorporates recent service trends, seasonal patterns, and demographic pressure (senior % of population)." />
+                  <MethodologyTooltip text="Demand Forecast = 0.50 × recent_trend + 0.30 × seasonal_pattern + 0.20 × demographic_pressure." />
                 </div>
               </CardHeader>
               <CardContent>
@@ -399,7 +401,6 @@ export default function Analytics() {
               </CardContent>
             </Card>
 
-            {/* Market Penetration Chart */}
             <Card className="lg:col-span-2">
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm font-semibold">{t("analytics.marketPenetration")} — Berlin Districts</CardTitle>
