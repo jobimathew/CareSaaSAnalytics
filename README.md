@@ -1,8 +1,7 @@
 
 
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
-
+https://home-care-stride.lovable.app
 
 CareRoute Analytics
 B2B analytics and route intelligence for German home care providers (Pflegedienste)
