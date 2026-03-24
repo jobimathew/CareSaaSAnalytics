@@ -1,74 +1,36 @@
-# Welcome to your Lovable project
 
-## Project info
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
-
-## How can I edit this code?
-
-There are several ways of editing your application.
-
-**Use Lovable**
 
 Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
 
-Changes made via Lovable will be committed automatically to this repo.
 
-**Use your preferred IDE**
+CareRoute Analytics
+B2B analytics and route intelligence for German home care providers (Pflegedienste)
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+Built as a portfolio prototype demonstrating product thinking at the intersection of operational data, caregiver workforce management, and ML-driven forecasting — targeting the German CareTech market.
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
 
-Follow these steps:
+What it does
+CareRoute Analytics is a dashboard tool for home care operators to reduce operational inefficiency across their caregiver workforce. It surfaces:
 
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+Route optimisation — visualise and optimise caregiver visit routes to reduce travel time and cost
+Caregiver management — track caregiver availability, visit load, and scheduling gaps
+Demand forecasting — anticipate patient care demand shifts using historical patterns
+Churn prediction — flag at-risk caregiver relationships before they lapse
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
 
-# Step 3: Install the necessary dependencies.
-npm i
+The problem
+German Pflegedienste operate with razor-thin margins and chronic staff shortages. Most route and scheduling decisions are still made manually or via legacy tools that don't integrate workforce data with demand signals. CareRoute is designed to give care coordinators a single operational view.
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
-```
+Tech stack
 
-**Edit a file directly in GitHub**
+Frontend: React + Tailwind CSS, built with Lovable
+Prototype data: Simulated caregiver and patient datasets reflecting DACH home care workflows
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
 
-**Use GitHub Codespaces**
+Project status
+🚧 Prototype / portfolio project — not in production. Built to demonstrate product and UX thinking for B2B HealthTech operators in the German market.
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
-
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
-#### end of the line
+Author
+Jobi Chacko Mathew — Product Business Analyst & MSc Data Science
+Targeting Product Analyst / AI Product roles in Berlin's HealthTech and SaaS ecosystem.
